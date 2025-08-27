@@ -7,12 +7,21 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
-import androidx.compose.runtime.Composable
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.ecoscam.ui.theme.EcoScamTheme
+import com.example.ecoscam.viewmodel.AuthViewModel
+import com.example.ecoscam.viewmodel.AuthViewModelFactory
+import com.example.ecoscam.data.SessionState
+import com.example.ecoscam.ui.AuthScreen
+import com.example.ecoscam.PointsScreen
+import com.example.ecoscam.RedeemScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -29,26 +38,70 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun EcoScamApp() {
     val navController = rememberNavController()
-    
+
     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = "points",
+            startDestination = "auth",
             modifier = Modifier.padding(innerPadding)
         ) {
-            composable("points") {
-                PointsScreen(
-                    onNavigateToRedeem = {
-                        navController.navigate("redeem")
+            // Rutas de autenticación (accesibles sin login)
+            composable("auth") {
+                AuthScreen(
+                    onNavigateToMain = {
+                        navController.navigate("points") {
+                            popUpTo("auth") { inclusive = true }
+                        }
                     }
                 )
             }
+
+            // Rutas protegidas (requieren login)
+            composable("points") {
+                ProtectedRoute {
+                    PointsScreen(
+                        onNavigateToRedeem = {
+                            navController.navigate("redeem")
+                        }
+                    )
+                }
+            }
+
             composable("redeem") {
-                RedeemScreen(
-                    onNavigateBack = {
-                        navController.popBackStack()
-                    }
-                )
+                ProtectedRoute {
+                    RedeemScreen(
+                        onNavigateBack = {
+                            navController.popBackStack()
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ProtectedRoute(
+    content: @Composable () -> Unit
+) {
+    val context = LocalContext.current
+    val authViewModel: AuthViewModel = viewModel(factory = AuthViewModelFactory(context))
+    val sessionState by authViewModel.sessionState.collectAsState()
+
+    when (sessionState) {
+        is SessionState.Loading -> {
+            // Mostrar loading
+            CircularProgressIndicator()
+        }
+        is SessionState.Authenticated -> {
+            // Usuario autenticado, mostrar contenido
+            content()
+        }
+        is SessionState.Unauthenticated -> {
+            // Usuario no autenticado, redirigir a login
+            LaunchedEffect(Unit) {
+                // Redirigir a la pantalla de autenticación
+                // Esto se maneja en el NavHost
             }
         }
     }

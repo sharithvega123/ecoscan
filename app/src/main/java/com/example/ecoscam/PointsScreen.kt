@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -17,6 +18,10 @@ import androidx.compose.ui.unit.sp
 import com.example.ecoscam.ui.theme.EcoScamTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ecoscam.viewmodel.AuthViewModel
+import com.example.ecoscam.viewmodel.AuthViewModelFactory
 
 data class PointsData(
     val aprovechables: Int = 0,
@@ -71,11 +76,9 @@ fun PointsScreen(
         // Título
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-
-            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = "EcoScam Points",
                 fontSize = 28.sp,
@@ -83,6 +86,22 @@ fun PointsScreen(
                 color = MaterialTheme.colorScheme.primary,
                 textAlign = TextAlign.Center
             )
+            
+            // Botón de logout
+            val context = LocalContext.current
+            val authViewModel: AuthViewModel = viewModel(factory = AuthViewModelFactory(context))
+            
+            IconButton(
+                onClick = { 
+                    authViewModel.logout()
+                    // La navegación se manejará automáticamente por el estado de sesión
+                }
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ExitToApp,
+                    contentDescription = "Cerrar sesión"
+                )
+            }
         }
         
         Spacer(modifier = Modifier.height(24.dp))
@@ -101,203 +120,147 @@ fun PointsScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp)
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "Escanear Código de Producto",
+                    text = "Ingresa código de reciclaje",
                     fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 
                 Spacer(modifier = Modifier.height(12.dp))
                 
-                Row(
+                OutlinedTextField(
+                    value = codeText,
+                    onValueChange = { codeText = it },
+                    label = { Text("Código") },
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedTextField(
-                        value = codeText,
-                        onValueChange = { 
-                            codeText = it.uppercase()
+                    singleLine = true,
+                    maxLines = 1
+                )
+                
+                Spacer(modifier = Modifier.height(12.dp))
+                
+                Button(
+                    onClick = {
+                        if (codeText.isNotBlank()) {
+                            isLoading = true
                             apiResponse = null
-                        },
-                        label = { Text("Código del producto") },
-                        placeholder = { Text("Ej: APR12345, NAP67890") },
-                        modifier = Modifier.weight(1f),
-                        singleLine = true,
-                        enabled = !isLoading,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            focusedLabelColor = MaterialTheme.colorScheme.primary
-                        )
-                    )
-                    
-                    Spacer(modifier = Modifier.width(8.dp))
-                    
-                    Button(
-                        onClick = {
-                            if (codeText.isNotBlank() && !isLoading) {
-                                isLoading = true
-                                // Simular llamada a API usando corrutina
-                                kotlinx.coroutines.MainScope().launch {
-                                    try {
-                                        val response = validateCode(codeText.trim())
-                                        apiResponse = response
-                                        
-                                        if (response.success && response.pointType != null) {
-                                            pointsData = when (response.pointType) {
-                                                "aprovechables" -> pointsData.copy(aprovechables = pointsData.aprovechables + response.points)
-                                                "noAprovechables" -> pointsData.copy(noAprovechables = pointsData.noAprovechables + response.points)
-                                                "papel" -> pointsData.copy(papel = pointsData.papel + response.points)
-                                                else -> pointsData
-                                            }
-                                            codeText = ""
-                                        }
-                                    } finally {
-                                        isLoading = false
-                                    }
-                                }
-                            }
-                        },
-                        enabled = codeText.isNotBlank() && !isLoading,
-                        modifier = Modifier.height(56.dp),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        if (isLoading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                        } else {
-                            Text("Validar")
                         }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = codeText.isNotBlank() && !isLoading
+                ) {
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    } else {
+                        Text("Validar Código")
                     }
                 }
                 
+                // Mostrar respuesta de la API
                 apiResponse?.let { response ->
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = response.message,
-                        fontSize = 14.sp,
-                        color = if (response.success) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                        fontWeight = FontWeight.Medium
-                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (response.success) 
+                                MaterialTheme.colorScheme.primaryContainer 
+                            else 
+                                MaterialTheme.colorScheme.errorContainer
+                        )
+                    ) {
+                        Text(
+                            text = response.message,
+                            modifier = Modifier.padding(12.dp),
+                            color = if (response.success) 
+                                MaterialTheme.colorScheme.onPrimaryContainer 
+                            else 
+                                MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
                 }
             }
         }
         
         Spacer(modifier = Modifier.height(24.dp))
         
-        // Cards con los 3 tipos de puntos
+        // Mostrar puntos por categoría
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             // Puntos Aprovechables
-            Card(
-                modifier = Modifier.weight(1f),
-                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = Color(0xFF4CAF50).copy(alpha = 0.1f)
-                )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "Aprovechables",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = Color(0xFF4CAF50)
-                    )
-                    Text(
-                        text = "${pointsData.aprovechables}",
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF4CAF50)
-                    )
-                    Text(
-                        text = "pts",
-                        fontSize = 10.sp,
-                        color = Color(0xFF4CAF50)
-                    )
-                }
+                Text(
+                    text = "Aprovechables",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFF4CAF50)
+                )
+                Text(
+                    text = "${pointsData.aprovechables}",
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF4CAF50)
+                )
+                Text(
+                    text = "pts",
+                    fontSize = 10.sp,
+                    color = Color(0xFF4CAF50)
+                )
             }
             
             // Puntos No Aprovechables
-            Card(
-                modifier = Modifier.weight(1f),
-                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = Color(0xFFFF9800).copy(alpha = 0.1f)
-                )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "No Aprovechables",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = Color(0xFFFF9800)
-                    )
-                    Text(
-                        text = "${pointsData.noAprovechables}",
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFFFF9800)
-                    )
-                    Text(
-                        text = "pts",
-                        fontSize = 10.sp,
-                        color = Color(0xFFFF9800)
-                    )
-                }
+                Text(
+                    text = "No Aprovechables",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFFFF9800)
+                )
+                Text(
+                    text = "${pointsData.noAprovechables}",
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFFFF9800)
+                )
+                Text(
+                    text = "pts",
+                    fontSize = 10.sp,
+                    color = Color(0xFFFF9800)
+                )
             }
             
             // Puntos Papel
-            Card(
-                modifier = Modifier.weight(1f),
-                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = Color(0xFF2196F3).copy(alpha = 0.1f)
-                )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "Papel",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = Color(0xFF2196F3)
-                    )
-                    Text(
-                        text = "${pointsData.papel}",
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF2196F3)
-                    )
-                    Text(
-                        text = "pts",
-                        fontSize = 10.sp,
-                        color = Color(0xFF2196F3)
-                    )
-                }
+                Text(
+                    text = "Papel",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFF2196F3)
+                )
+                Text(
+                    text = "${pointsData.papel}",
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF2196F3)
+                )
+                Text(
+                    text = "pts",
+                    fontSize = 10.sp,
+                    color = Color(0xFF2196F3)
+                )
             }
         }
         

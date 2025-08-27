@@ -8,7 +8,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Star
-
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -106,17 +105,18 @@ fun RedeemScreen(
         
         // Lista de recompensas
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(rewards) { reward ->
                 RewardCard(
                     reward = reward,
                     userPoints = userPoints,
-                    onRedeem = { rewardPoints ->
-                        if (userPoints >= rewardPoints) {
-                            userPoints -= rewardPoints
+                    onRedeem = { points ->
+                        if (userPoints >= points) {
+                            userPoints -= points
                         }
                     }
                 )
