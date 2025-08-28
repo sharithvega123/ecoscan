@@ -95,7 +95,6 @@ fun EcoScamTheme(
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = Typography,
         content = content
     )
 }
