@@ -22,11 +22,14 @@ import com.example.ecoscam.data.SessionState
 import com.example.ecoscam.ui.AuthScreen
 import com.example.ecoscam.PointsScreen
 import com.example.ecoscam.RedeemScreen
+import com.example.ecoscam.data.SessionManager
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Siempre limpiar cualquier sesión previa al iniciar la app
+        SessionManager(this).clearSession()
         setContent {
             EcoScamTheme {
                 EcoScamApp()
@@ -58,7 +61,13 @@ fun EcoScamApp() {
 
             // Rutas protegidas (requieren login)
             composable("points") {
-                ProtectedRoute {
+                ProtectedRoute(
+                    onUnauthenticated = {
+                        navController.navigate("auth") {
+                            popUpTo("points") { inclusive = true }
+                        }
+                    }
+                ) {
                     PointsScreen(
                         onNavigateToRedeem = {
                             navController.navigate("redeem")
@@ -68,7 +77,13 @@ fun EcoScamApp() {
             }
 
             composable("redeem") {
-                ProtectedRoute {
+                ProtectedRoute(
+                    onUnauthenticated = {
+                        navController.navigate("auth") {
+                            popUpTo("redeem") { inclusive = true }
+                        }
+                    }
+                ) {
                     RedeemScreen(
                         onNavigateBack = {
                             navController.popBackStack()
@@ -82,6 +97,7 @@ fun EcoScamApp() {
 
 @Composable
 fun ProtectedRoute(
+    onUnauthenticated: () -> Unit = {},
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -99,10 +115,7 @@ fun ProtectedRoute(
         }
         is SessionState.Unauthenticated -> {
             // Usuario no autenticado, redirigir a login
-            LaunchedEffect(Unit) {
-                // Redirigir a la pantalla de autenticación
-                // Esto se maneja en el NavHost
-            }
+            LaunchedEffect(Unit) { onUnauthenticated() }
         }
     }
 }

@@ -1,6 +1,8 @@
 package com.example.ecoscam
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -41,6 +43,9 @@ fun PointsScreen(
     onNavigateToRedeem: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val authViewModel: AuthViewModel = viewModel(factory = AuthViewModelFactory(context))
+    val currentUser = authViewModel.getCurrentUser()
     // Estado para los 3 tipos de puntos
     var pointsData by remember { mutableStateOf(PointsData(aprovechables = 850, noAprovechables = 320, papel = 180)) }
     var codeText by remember { mutableStateOf("") }
@@ -69,7 +74,8 @@ fun PointsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(24.dp),
+            .padding(24.dp)
+            .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -88,8 +94,6 @@ fun PointsScreen(
             )
             
             // Botón de logout
-            val context = LocalContext.current
-            val authViewModel: AuthViewModel = viewModel(factory = AuthViewModelFactory(context))
             
             IconButton(
                 onClick = { 
@@ -105,6 +109,38 @@ fun PointsScreen(
         }
         
         Spacer(modifier = Modifier.height(24.dp))
+
+        // Datos del usuario autenticado
+        currentUser?.let { user ->
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth(),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp)
+                ) {
+                    Text(
+                        text = "Bienvenido, ${user.name}",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = user.email,
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
         
         // Cuadro para ingresar código promocional
         Card(
