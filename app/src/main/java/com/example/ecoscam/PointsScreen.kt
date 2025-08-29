@@ -1,12 +1,10 @@
 package com.example.ecoscam
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ExitToApp
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -17,19 +15,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ecoscam.ui.theme.EcoScamTheme
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ecoscam.viewmodel.AuthViewModel
 import com.example.ecoscam.viewmodel.AuthViewModelFactory
-
-data class PointsData(
-    val aprovechables: Int = 0,
-    val noAprovechables: Int = 0,
-    val papel: Int = 0
-)
+import com.example.ecoscam.viewmodel.PointsViewModel
+import com.example.ecoscam.viewmodel.PointsViewModelFactory
+import com.example.ecoscam.data.SessionManager
+import com.example.ecoscam.ui.theme.EcoScamTheme
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 data class ApiResponse(
     val success: Boolean,
@@ -45,9 +40,16 @@ fun PointsScreen(
 ) {
     val context = LocalContext.current
     val authViewModel: AuthViewModel = viewModel(factory = AuthViewModelFactory(context))
-    val currentUser = authViewModel.getCurrentUser()
-    // Estado para los 3 tipos de puntos
-    var pointsData by remember { mutableStateOf(PointsData(aprovechables = 850, noAprovechables = 320, papel = 180)) }
+    val pointsViewModel: PointsViewModel = viewModel(factory = PointsViewModelFactory(context))
+    
+    val pointsState by pointsViewModel.pointsState.collectAsState()
+    val isRefreshing by pointsViewModel.isRefreshing.collectAsState()
+    
+    // Obtener información del usuario logueado
+    val sessionManager = remember { SessionManager(context) }
+    val userData = remember { sessionManager.getUserData() }
+    val userName = userData?.name ?: "Usuario"
+    
     var codeText by remember { mutableStateOf("") }
     var apiResponse by remember { mutableStateOf<ApiResponse?>(null) }
     var isLoading by remember { mutableStateOf(false) }
@@ -74,12 +76,11 @@ fun PointsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(24.dp)
-            .verticalScroll(rememberScrollState()),
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // Título
+        // Título y botones
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -93,54 +94,78 @@ fun PointsScreen(
                 textAlign = TextAlign.Center
             )
             
-            // Botón de logout
-            
-            IconButton(
-                onClick = { 
-                    authViewModel.logout()
-                    // La navegación se manejará automáticamente por el estado de sesión
+            Row {
+                // Botón de refresh
+                IconButton(
+                    onClick = { 
+                        pointsViewModel.refreshPoints()
+                    },
+                    enabled = !isRefreshing
+                ) {
+                    if (isRefreshing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "Actualizar puntos"
+                        )
+                    }
                 }
+                
+                // Botón de logout
+                IconButton(
+                    onClick = { 
+                        authViewModel.logout()
+                        // La navegación se manejará automáticamente por el estado de sesión
+                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ExitToApp,
+                        contentDescription = "Cerrar sesión"
+                    )
+                }
+            }
+        }
+        
+        Spacer(modifier = Modifier.height(16.dp))
+        
+        // Saludo personalizado al usuario
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer
+            )
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Icon(
-                    imageVector = Icons.Default.ExitToApp,
-                    contentDescription = "Cerrar sesión"
+                Text(
+                    text = "¡Bienvenido!",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = userName,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }
         
         Spacer(modifier = Modifier.height(24.dp))
-
-        // Datos del usuario autenticado
-        currentUser?.let { user ->
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp)
-                ) {
-                    Text(
-                        text = "Bienvenido, ${user.name}",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = user.email,
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-        }
         
         // Cuadro para ingresar código promocional
         Card(
@@ -226,113 +251,139 @@ fun PointsScreen(
         Spacer(modifier = Modifier.height(24.dp))
         
         // Mostrar puntos por categoría
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            // Puntos Aprovechables
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "Aprovechables",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Color(0xFF4CAF50)
-                )
-                Text(
-                    text = "${pointsData.aprovechables}",
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF4CAF50)
-                )
-                Text(
-                    text = "pts",
-                    fontSize = 10.sp,
-                    color = Color(0xFF4CAF50)
-                )
-            }
-            
-            // Puntos No Aprovechables
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "No Aprovechables",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Color(0xFFFF9800)
-                )
-                Text(
-                    text = "${pointsData.noAprovechables}",
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFFFF9800)
-                )
-                Text(
-                    text = "pts",
-                    fontSize = 10.sp,
-                    color = Color(0xFFFF9800)
-                )
-            }
-            
-            // Puntos Papel
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "Papel",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Color(0xFF2196F3)
-                )
-                Text(
-                    text = "${pointsData.papel}",
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF2196F3)
-                )
-                Text(
-                    text = "pts",
-                    fontSize = 10.sp,
-                    color = Color(0xFF2196F3)
-                )
-            }
-        }
-        
-        // Total de puntos
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 32.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer
-            )
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "Total de Puntos",
-                    fontSize = 16.sp,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-                
-                Spacer(modifier = Modifier.height(4.dp))
-                
-                Text(
-                    text = "${pointsData.aprovechables + pointsData.noAprovechables + pointsData.papel}",
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.Bold,
+        when (pointsState) {
+            is com.example.ecoscam.viewmodel.PointsState.Loading -> {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(50.dp),
                     color = MaterialTheme.colorScheme.primary
                 )
+            }
+            is com.example.ecoscam.viewmodel.PointsState.Error -> {
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer
+                    )
+                ) {
+                    Text(
+                        text = (pointsState as com.example.ecoscam.viewmodel.PointsState.Error).message,
+                        modifier = Modifier.padding(16.dp),
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+            is com.example.ecoscam.viewmodel.PointsState.Success -> {
+                val puntos = (pointsState as com.example.ecoscam.viewmodel.PointsState.Success).puntos
+                
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    // Puntos Aprovechables
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "Aprovechables",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color(0xFF4CAF50)
+                        )
+                        Text(
+                            text = "${puntos.aprovechables}",
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF4CAF50)
+                        )
+                        Text(
+                            text = "pts",
+                            fontSize = 10.sp,
+                            color = Color(0xFF4CAF50)
+                        )
+                    }
+                    
+                    // Puntos No Aprovechables
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "No Aprovechables",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color(0xFFFF9800)
+                        )
+                        Text(
+                            text = "${puntos.noAprovechables}",
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFFFF9800)
+                        )
+                        Text(
+                            text = "pts",
+                            fontSize = 10.sp,
+                            color = Color(0xFFFF9800)
+                        )
+                    }
+                    
+                    // Puntos Papel
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "Papel",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color(0xFF2196F3)
+                        )
+                        Text(
+                            text = "${puntos.papel}",
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF2196F3)
+                        )
+                        Text(
+                            text = "pts",
+                            fontSize = 10.sp,
+                            color = Color(0xFF2196F3)
+                        )
+                    }
+                }
+                
+                // Total de puntos
+                Spacer(modifier = Modifier.height(16.dp))
+                
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 32.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "Total de Puntos",
+                            fontSize = 16.sp,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        
+                        Spacer(modifier = Modifier.height(4.dp))
+                        
+                        Text(
+                            text = "${pointsViewModel.getTotalPoints()}",
+                            fontSize = 32.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
             }
         }
         
