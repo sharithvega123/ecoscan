@@ -1,6 +1,8 @@
 package com.example.ecoscam
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExitToApp
@@ -21,6 +23,7 @@ import com.example.ecoscam.viewmodel.AuthViewModel
 import com.example.ecoscam.viewmodel.AuthViewModelFactory
 import com.example.ecoscam.viewmodel.PointsViewModel
 import com.example.ecoscam.viewmodel.PointsViewModelFactory
+import com.example.ecoscam.viewmodel.PointsState
 import com.example.ecoscam.data.SessionManager
 import com.example.ecoscam.ui.theme.EcoScamTheme
 import kotlinx.coroutines.delay
@@ -76,9 +79,10 @@ fun PointsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(24.dp),
+            .padding(24.dp)
+            .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.Top
     ) {
         // Título y botones
         Row(
@@ -252,28 +256,57 @@ fun PointsScreen(
         
         // Mostrar puntos por categoría
         when (pointsState) {
-            is com.example.ecoscam.viewmodel.PointsState.Loading -> {
+            is PointsState.Loading -> {
                 CircularProgressIndicator(
                     modifier = Modifier.size(50.dp),
                     color = MaterialTheme.colorScheme.primary
                 )
             }
-            is com.example.ecoscam.viewmodel.PointsState.Error -> {
+            is PointsState.Error -> {
+                val errorMessage = (pointsState as PointsState.Error).message
                 Card(
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
+                        containerColor = if (errorMessage.contains("No hay token de acceso")) 
+                            MaterialTheme.colorScheme.primaryContainer 
+                        else 
+                            MaterialTheme.colorScheme.errorContainer
                     )
                 ) {
-                    Text(
-                        text = (pointsState as com.example.ecoscam.viewmodel.PointsState.Error).message,
+                    Column(
                         modifier = Modifier.padding(16.dp),
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        textAlign = TextAlign.Center
-                    )
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = if (errorMessage.contains("No hay token de acceso")) 
+                                "¡Bienvenido a EcoScam!" 
+                            else 
+                                "Error al obtener puntos",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = if (errorMessage.contains("No hay token de acceso")) 
+                                MaterialTheme.colorScheme.onPrimaryContainer 
+                            else 
+                                MaterialTheme.colorScheme.onErrorContainer,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = if (errorMessage.contains("No hay token de acceso")) 
+                                "Comienza a reciclar escaneando códigos para ganar tus primeros puntos" 
+                            else 
+                                errorMessage,
+                            fontSize = 14.sp,
+                            color = if (errorMessage.contains("No hay token de acceso")) 
+                                MaterialTheme.colorScheme.onPrimaryContainer 
+                            else 
+                                MaterialTheme.colorScheme.onErrorContainer,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
             }
-            is com.example.ecoscam.viewmodel.PointsState.Success -> {
-                val puntos = (pointsState as com.example.ecoscam.viewmodel.PointsState.Success).puntos
+            is PointsState.Success -> {
+                val puntos = (pointsState as PointsState.Success).puntos
                 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
