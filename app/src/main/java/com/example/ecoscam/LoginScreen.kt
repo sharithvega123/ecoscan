@@ -1,0 +1,111 @@
+package com.example.ecoscam
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.ecoscam.R
+import com.example.ecoscam.viewmodel.AuthViewModel
+import com.example.ecoscam.ui.components.AnimatedGradientTextField
+import com.example.ecoscam.ui.components.GradientButton
+
+@Composable
+fun LoginScreen(
+    onNavigateToRegister: () -> Unit,
+    onNavigateToMain: () -> Unit,
+    viewModel: AuthViewModel
+) {
+    var email by remember { mutableStateOf("") }
+    val isLoading by viewModel.isLoading.collectAsState()
+    val authState by viewModel.authState.collectAsState()
+
+    LaunchedEffect(authState) {
+        when (authState) {
+            is com.example.ecoscam.data.AuthResult.Success -> {
+                onNavigateToMain()
+            }
+            is com.example.ecoscam.data.AuthResult.Error -> {
+                // No-op here; UI will show error below
+            }
+            else -> Unit
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.White),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+            modifier = Modifier
+                .padding(24.dp)
+                .fillMaxWidth()
+        ) {
+            // --- LOGO ---
+            Image(
+                painter = painterResource(id = R.drawable.logo), // coloca tu logo en drawable
+                contentDescription = "Logo",
+                modifier = Modifier
+                    .size(200.dp)
+                    .padding(bottom = 16.dp)
+            )
+
+            // EMAIL
+            AnimatedGradientTextField(
+                value = email,
+                onValueChange = { email = it },
+                placeholder = "Correo electrónico"
+            )
+
+            // BOTÓN LOGIN
+            GradientButton(
+                text = if (isLoading) "Verificando..." else "Iniciar Sesión",
+                onClick = {
+                    if (!isLoading) {
+                        viewModel.login(email)
+                    }
+                }
+            )
+
+            when (val state = authState) {
+                is com.example.ecoscam.data.AuthResult.Error -> {
+                    Text(
+                        text = state.message,
+                        color = Color.Red,
+                        fontSize = 14.sp
+                    )
+                }
+                else -> Unit
+            }
+
+            // ENLACE REGISTRO
+            TextButton(onClick = { onNavigateToRegister() }) {
+                Text(
+                    text = "¿No tienes cuenta? Regístrate",
+                    color = Color(0xFFFF9800),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+    }
+}
+
