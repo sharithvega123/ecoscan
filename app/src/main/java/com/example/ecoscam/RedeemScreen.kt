@@ -1,128 +1,358 @@
 package com.example.ecoscam
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ecoscam.ui.theme.EcoScamTheme
+import com.example.ecoscam.ui.components.SmallGradientButton
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ecoscam.viewmodel.AuthViewModel
+import com.example.ecoscam.viewmodel.AuthViewModelFactory
+import com.example.ecoscam.viewmodel.PointsViewModel
+import com.example.ecoscam.viewmodel.PointsViewModelFactory
+import com.example.ecoscam.viewmodel.PointsState
+import com.example.ecoscam.viewmodel.InventoryViewModel
+import com.example.ecoscam.viewmodel.InventoryViewModelFactory
+import com.example.ecoscam.viewmodel.InventoryState
+import com.example.ecoscam.viewmodel.RedeemState
+import com.example.ecoscam.data.SessionManager
+import com.example.ecoscam.data.RewardItem
+import com.example.ecoscam.config.ApiConfig
+import coil.compose.AsyncImage
 
-data class RewardItem(
-    val id: Int,
-    val name: String,
-    val points: Int,
-    val description: String,
-    val icon: ImageVector
-)
 
-@OptIn(ExperimentalMaterial3Api::class)
+
 @Composable
 fun RedeemScreen(
     onNavigateBack: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    // Lista de recompensas disponibles
-    val rewards = remember {
-        listOf(
-            RewardItem(1, "Descuento 10%", 100, "Descuento en tu próxima compra", Icons.Default.ShoppingCart),
-            RewardItem(2, "Café Gratis", 250, "Un café gratis en nuestros aliados", Icons.Default.ShoppingCart),
-            RewardItem(3, "Producto Premium", 500, "Acceso a producto premium por 1 mes", Icons.Default.Star),
-            RewardItem(4, "Descuento 20%", 750, "Descuento especial del 20%", Icons.Default.ShoppingCart),
-            RewardItem(5, "Pack Eco-Friendly", 1000, "Kit completo de productos ecológicos", Icons.Default.Star)
-        )
+    val context = LocalContext.current
+    val authViewModel: AuthViewModel = viewModel(factory = AuthViewModelFactory(context))
+    val pointsViewModel: PointsViewModel = viewModel(factory = PointsViewModelFactory(context))
+    val inventoryViewModel: InventoryViewModel = viewModel(factory = InventoryViewModelFactory(context))
+    
+    val pointsState by pointsViewModel.pointsState.collectAsState()
+    val inventoryState by inventoryViewModel.inventoryState.collectAsState()
+    val redeemState by inventoryViewModel.redeemState.collectAsState()
+    val isRefreshing by pointsViewModel.isRefreshing.collectAsState()
+    
+    // Obtener información del usuario logueado
+    val sessionManager = remember { SessionManager(context) }
+    val userData = remember { sessionManager.getUserData() }
+    val userName = userData?.name ?: "Usuario"
+    
+    // Cargar inventario al iniciar
+    LaunchedEffect(Unit) {
+        inventoryViewModel.loadInventory(context)
+    }
+
+    // Mostrar diálogo de éxito cuando el canje sea exitoso
+    LaunchedEffect(redeemState) {
+        if (redeemState is RedeemState.Success) {
+            // El diálogo se mostrará automáticamente
+        }
     }
     
-    var userPoints by remember { mutableIntStateOf(1250) }
+    // Obtener puntos totales del usuario para las recompensas
+    val userPoints = when (pointsState) {
+        is PointsState.Success -> pointsViewModel.getTotalPoints()
+        else -> 0
+    }
 
-    Column(
-        modifier = modifier.fillMaxSize()
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color.White)
     ) {
-        // Top App Bar
-        TopAppBar(
-            title = {
-                Text(
-                    text = "Canjear Puntos",
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            navigationIcon = {
-                IconButton(onClick = onNavigateBack) {
-                    Icon(
-                        imageVector = Icons.Default.ArrowBack,
-                        contentDescription = "Volver"
-                    )
-                }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-        )
-        
-        // LazyColumn que contiene todo el contenido scrolleable
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Puntos disponibles como primer item
+            // --- LOGO ---
             item {
-                Card(
+                Image(
+                    painter = painterResource(id = R.drawable.logo),
+                    contentDescription = "Logo",
+                    modifier = Modifier
+                        .size(150.dp)
+                        .padding(bottom = 16.dp)
+                )
+            }
+
+            // Título y botón de regreso
+            item {
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer
-                    )
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Puntos disponibles:",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Text(
-                            text = "$userPoints pts",
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                    Text(
+                        text = "Canjear Puntos",
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFFF9800),
+                        textAlign = TextAlign.Center
+                    )
+                    
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(
+                            imageVector = Icons.Default.ArrowBack,
+                            contentDescription = "Volver",
+                            tint = Color(0xFFFF9800)
                         )
                     }
                 }
             }
             
-            // Lista de recompensas
-            items(rewards) { reward ->
-                RewardCard(
-                    reward = reward,
-                    userPoints = userPoints,
-                    onRedeem = { points ->
-                        if (userPoints >= points) {
-                            userPoints -= points
+            
+            
+            // Mostrar puntos por categoría
+            item {
+                when (pointsState) {
+                    is PointsState.Loading -> {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(50.dp),
+                            color = Color(0xFFFF9800)
+                        )
+                    }
+                    is PointsState.Error -> {
+                        val errorMessage = (pointsState as PointsState.Error).message
+                        Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (errorMessage.contains("No hay token de acceso")) 
+                                    Color(0xFFFFF3E0) 
+                                else 
+                                    Color(0xFFFFEBEE)
+                            ),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = if (errorMessage.contains("No hay token de acceso")) 
+                                        "¡Bienvenido a EcoScan!"
+                                    else 
+                                        "Error al obtener puntos",
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = if (errorMessage.contains("No hay token de acceso")) 
+                                        Color(0xFFFF9800) 
+                                    else 
+                                        Color(0xFFD32F2F),
+                                    textAlign = TextAlign.Center
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = if (errorMessage.contains("No hay token de acceso")) 
+                                        "Comienza a reciclar escaneando códigos para ganar tus primeros puntos" 
+                                    else 
+                                        errorMessage,
+                                    fontSize = 14.sp,
+                                    color = if (errorMessage.contains("No hay token de acceso")) 
+                                        Color(0xFFE65100) 
+                                    else 
+                                        Color(0xFFD32F2F),
+                                    textAlign = TextAlign.Center
+                                )
+                            }
                         }
                     }
-                )
+                    is PointsState.Success -> {
+                        val puntos = (pointsState as PointsState.Success).puntos
+                        
+                        // Puntos por categoría
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            // Puntos Aprovechables
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = "Aprovechables",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = Color(0xFF4CAF50)
+                                )
+                                Text(
+                                    text = "${puntos.aprovechables}",
+                                    fontSize = 24.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF4CAF50)
+                                )
+                                Text(
+                                    text = "pts",
+                                    fontSize = 10.sp,
+                                    color = Color(0xFF4CAF50)
+                                )
+                            }
+                            
+                            // Puntos No Aprovechables
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = "No Aprovechables",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = Color(0xFFFF9800)
+                                )
+                                Text(
+                                    text = "${puntos.noAprovechables}",
+                                    fontSize = 24.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFFFF9800)
+                                )
+                                Text(
+                                    text = "pts",
+                                    fontSize = 10.sp,
+                                    color = Color(0xFFFF9800)
+                                )
+                            }
+                            
+                            // Puntos Papel
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = "Papel",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = Color(0xFF2196F3)
+                                )
+                                Text(
+                                    text = "${puntos.papel}",
+                                    fontSize = 24.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF2196F3)
+                                )
+                                Text(
+                                    text = "pts",
+                                    fontSize = 10.sp,
+                                    color = Color(0xFF2196F3)
+                                )
+                            }
+                        }
+                        
+                    }
+                }
+            }
+            
+            // Lista de recompensas
+            when (inventoryState) {
+                is InventoryState.Loading -> {
+                    item {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(50.dp),
+                            color = Color(0xFFFF9800)
+                        )
+                    }
+                }
+                is InventoryState.Error -> {
+                    item {
+                        Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = Color(0xFFFFEBEE)
+                            ),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(
+                                text = "Error al cargar productos: ${(inventoryState as InventoryState.Error).message}",
+                                modifier = Modifier.padding(16.dp),
+                                color = Color(0xFFD32F2F),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+                is InventoryState.Success -> {
+                    val rewards = (inventoryState as InventoryState.Success).items
+                    items(rewards) { reward ->
+                        RewardCard(
+                            reward = reward,
+                            userPoints = userPoints,
+                            onRedeem = { points ->
+                                inventoryViewModel.canjearProducto(context, reward)
+                            }
+                        )
+                    }
+                }
             }
         }
+    }
+
+    // Diálogo de éxito para el canje
+    if (redeemState is RedeemState.Success) {
+        AlertDialog(
+            onDismissRequest = { inventoryViewModel.resetRedeemState() },
+            title = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CheckCircle,
+                        contentDescription = "Éxito",
+                        tint = Color(0xFF4CAF50)
+                    )
+                    Text(
+                        text = "¡Canjeo Exitoso!",
+                        color = Color(0xFF4CAF50),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            text = {
+                Text(
+                    text = (redeemState as RedeemState.Success).message,
+                    color = Color(0xFF666666)
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { inventoryViewModel.resetRedeemState() }
+                ) {
+                    Text(
+                        text = "Aceptar",
+                        color = Color(0xFFFF9800),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+        )
     }
 }
 
@@ -133,83 +363,120 @@ fun RewardCard(
     onRedeem: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val canRedeem = userPoints >= reward.points
-    
+    // Calcular el precio total basado en los puntos de cada categoría
+    val totalPoints = reward.pointsAprovechables + reward.pointsNoAprovechables + reward.pointsPapel
+    val canRedeem = userPoints >= totalPoints && reward.stock > 0
+
     Card(
         modifier = modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        shape = RoundedCornerShape(12.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (canRedeem) 
-                MaterialTheme.colorScheme.surface 
-            else 
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+            containerColor = Color.White
         )
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
         ) {
-            // Icono
-            Icon(
-                imageVector = reward.icon,
-                contentDescription = null,
-                modifier = Modifier.size(40.dp),
-                tint = if (canRedeem) 
-                    MaterialTheme.colorScheme.primary 
-                else 
-                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+            // Imagen grande del producto (cabecera de la tarjeta)
+            val imageUrl = remember(reward.imageUrl) {
+                if (reward.imageUrl.startsWith("http")) reward.imageUrl else ApiConfig.IMAGE_BASE_URL + reward.imageUrl
+            }
+            AsyncImage(
+                model = imageUrl,
+                contentDescription = reward.name,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(180.dp),
+                contentScale = ContentScale.Crop
             )
-            
-            Spacer(modifier = Modifier.width(16.dp))
-            
-            // Información de la recompensa
+
             Column(
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
             ) {
                 Text(
                     text = reward.name,
-                    fontSize = 16.sp,
+                    fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (canRedeem) 
-                        MaterialTheme.colorScheme.onSurface 
-                    else 
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                )
-                Text(
-                    text = reward.description,
-                    fontSize = 12.sp,
-                    color = if (canRedeem) 
-                        MaterialTheme.colorScheme.onSurfaceVariant 
-                    else 
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    color = Color(0xFFE65100)
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "${reward.points} pts",
+                    text = reward.description,
+                    fontSize = 13.sp,
+                    color = Color(0xFFFF9800)
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Píldoras de puntos por categoría
+                Column {
+                    if (reward.pointsAprovechables > 0) {
+                        Text(
+                            text = "Aprovechables: ${reward.pointsAprovechables} pts",
+                            fontSize = 12.sp,
+                            color = Color(0xFF4CAF50)
+                        )
+                    }
+                    if (reward.pointsNoAprovechables > 0) {
+                        Text(
+                            text = "No Aprovechables: ${reward.pointsNoAprovechables} pts",
+                            fontSize = 12.sp,
+                            color = Color(0xFFFF9800)
+                        )
+                    }
+                    if (reward.pointsPapel > 0) {
+                        Text(
+                            text = "Papel: ${reward.pointsPapel} pts",
+                            fontSize = 12.sp,
+                            color = Color(0xFF2196F3)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = "Total: $totalPoints pts | Stock: ${reward.stock}",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.primary
+                    color = Color(0xFFFF9800)
                 )
-            }
-            
-            // Botón de canjear
-            Button(
-                onClick = { onRedeem(reward.points) },
-                enabled = canRedeem,
-                modifier = Modifier.height(36.dp),
-                shape = RoundedCornerShape(8.dp)
-            ) {
-                Text(
-                    text = if (canRedeem) "Canjear" else "Sin puntos",
-                    fontSize = 12.sp
-                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Acción de canje
+                if (canRedeem) {
+                    SmallGradientButton(
+                        text = "Canjear",
+                        onClick = { onRedeem(totalPoints) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    Card(
+                        shape = RoundedCornerShape(8.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = Color(0xFFE0E0E0)
+                        )
+                    ) {
+                        Text(
+                            text = if (reward.stock <= 0) "Sin stock" else "Sin puntos",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            fontSize = 12.sp,
+                            color = Color.Gray
+                        )
+                    }
+                }
             }
         }
     }
 }
+
 
 @Preview(showBackground = true)
 @Composable

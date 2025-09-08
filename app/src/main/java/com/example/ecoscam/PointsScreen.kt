@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Refresh
@@ -12,20 +14,24 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ecoscam.viewmodel.AuthViewModel
 import com.example.ecoscam.viewmodel.AuthViewModelFactory
 import com.example.ecoscam.viewmodel.PointsViewModel
 import com.example.ecoscam.viewmodel.PointsViewModelFactory
 import com.example.ecoscam.viewmodel.PointsState
+import com.example.ecoscam.viewmodel.RedeemUiState
 import com.example.ecoscam.data.SessionManager
 import com.example.ecoscam.ui.theme.EcoScamTheme
+import com.example.ecoscam.ui.components.GradientButton
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -42,6 +48,7 @@ fun PointsScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
     val authViewModel: AuthViewModel = viewModel(factory = AuthViewModelFactory(context))
     val pointsViewModel: PointsViewModel = viewModel(factory = PointsViewModelFactory(context))
     
@@ -54,7 +61,7 @@ fun PointsScreen(
     val userName = userData?.name ?: "Usuario"
     
     var codeText by remember { mutableStateOf("") }
-    var apiResponse by remember { mutableStateOf<ApiResponse?>(null) }
+    val redeemState by pointsViewModel.redeemState.collectAsState()
     var isLoading by remember { mutableStateOf(false) }
     
     // Función para simular llamada a API
@@ -79,11 +86,21 @@ fun PointsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .background(Color.White)
             .padding(24.dp)
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Top
     ) {
+        // Logo
+        Image(
+            painter = painterResource(id = R.drawable.logo),
+            contentDescription = "Logo",
+            modifier = Modifier
+                .size(150.dp)
+                .padding(bottom = 16.dp)
+        )
+
         // Título y botones
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -91,10 +108,10 @@ fun PointsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "EcoScam Points",
-                fontSize = 28.sp,
+                text = "Puntos",
+                fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
+                color = Color(0xFFFF9800),
                 textAlign = TextAlign.Center
             )
             
@@ -144,7 +161,7 @@ fun PointsScreen(
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
             shape = RoundedCornerShape(12.dp),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer
+                containerColor = Color(0xFFFFF3E0)
             )
         ) {
             Column(
@@ -157,14 +174,14 @@ fun PointsScreen(
                     text = "¡Bienvenido!",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                    color = Color(0xFFE65100)
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = userName,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = Color(0xFFFF9800)
                 )
             }
         }
@@ -208,46 +225,52 @@ fun PointsScreen(
                 
                 Spacer(modifier = Modifier.height(12.dp))
                 
-                Button(
+                GradientButton(
+                    text = if (redeemState is RedeemUiState.Loading) "Validando..." else "Validar Código",
                     onClick = {
-                        if (codeText.isNotBlank()) {
-                            isLoading = true
-                            apiResponse = null
+                        if (codeText.isNotBlank() && redeemState !is RedeemUiState.Loading) {
+                            pointsViewModel.redeemCode(codeText)
                         }
                     },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = codeText.isNotBlank() && !isLoading
-                ) {
-                    if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
-                    } else {
-                        Text("Validar Código")
-                    }
-                }
+                    modifier = Modifier.fillMaxWidth()
+                )
                 
-                // Mostrar respuesta de la API
-                apiResponse?.let { response ->
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Card(
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (response.success) 
-                                MaterialTheme.colorScheme.primaryContainer 
-                            else 
-                                MaterialTheme.colorScheme.errorContainer
-                        )
-                    ) {
-                        Text(
-                            text = response.message,
-                            modifier = Modifier.padding(12.dp),
-                            color = if (response.success) 
-                                MaterialTheme.colorScheme.onPrimaryContainer 
-                            else 
-                                MaterialTheme.colorScheme.onErrorContainer
-                        )
+                // Mostrar respuesta del canje real
+                when (val rs = redeemState) {
+                    is RedeemUiState.Success -> {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F5E9))
+                        ) {
+                            Text(
+                                text = rs.message,
+                                modifier = Modifier.padding(12.dp),
+                                color = Color(0xFF2E7D32)
+                            )
+                        }
+                        // Limpiar input y ocultar mensaje a los 5s
+                        LaunchedEffect(rs) {
+                            codeText = ""
+                            focusManager.clearFocus()
+                            // refrescar puntos con indicador
+                            pointsViewModel.refreshPoints()
+                            kotlinx.coroutines.delay(5000)
+                            pointsViewModel.resetRedeemState()
+                        }
                     }
+                    is RedeemUiState.Error -> {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                        ) {
+                            Text(
+                                text = rs.message,
+                                modifier = Modifier.padding(12.dp),
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+                    }
+                    else -> {}
                 }
             }
         }
@@ -259,7 +282,7 @@ fun PointsScreen(
             is PointsState.Loading -> {
                 CircularProgressIndicator(
                     modifier = Modifier.size(50.dp),
-                    color = MaterialTheme.colorScheme.primary
+                    color = Color(0xFFFF9800)
                 )
             }
             is PointsState.Error -> {
@@ -267,7 +290,7 @@ fun PointsScreen(
                 Card(
                     colors = CardDefaults.cardColors(
                         containerColor = if (errorMessage.contains("No hay token de acceso")) 
-                            MaterialTheme.colorScheme.primaryContainer 
+                            Color(0xFFFFF3E0) 
                         else 
                             MaterialTheme.colorScheme.errorContainer
                     )
@@ -278,13 +301,13 @@ fun PointsScreen(
                     ) {
                         Text(
                             text = if (errorMessage.contains("No hay token de acceso")) 
-                                "¡Bienvenido a EcoScam!" 
+                                "¡Bienvenido a EcoScan!" 
                             else 
                                 "Error al obtener puntos",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Medium,
                             color = if (errorMessage.contains("No hay token de acceso")) 
-                                MaterialTheme.colorScheme.onPrimaryContainer 
+                                Color(0xFFE65100) 
                             else 
                                 MaterialTheme.colorScheme.onErrorContainer,
                             textAlign = TextAlign.Center
@@ -297,7 +320,7 @@ fun PointsScreen(
                                 errorMessage,
                             fontSize = 14.sp,
                             color = if (errorMessage.contains("No hay token de acceso")) 
-                                MaterialTheme.colorScheme.onPrimaryContainer 
+                                Color(0xFFE65100) 
                             else 
                                 MaterialTheme.colorScheme.onErrorContainer,
                             textAlign = TextAlign.Center
@@ -392,7 +415,7 @@ fun PointsScreen(
                     elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
+                        containerColor = Color(0xFFFFF3E0)
                     )
                 ) {
                     Column(
@@ -404,7 +427,7 @@ fun PointsScreen(
                         Text(
                             text = "Total de Puntos",
                             fontSize = 16.sp,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            color = Color(0xFFE65100)
                         )
                         
                         Spacer(modifier = Modifier.height(4.dp))
@@ -413,7 +436,7 @@ fun PointsScreen(
                             text = "${pointsViewModel.getTotalPoints()}",
                             fontSize = 32.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = Color(0xFFFF9800)
                         )
                     }
                 }
@@ -423,23 +446,13 @@ fun PointsScreen(
         Spacer(modifier = Modifier.height(32.dp))
         
         // Botón de canjear
-        Button(
+        GradientButton(
+            text = "Ver Recompensas",
             onClick = onNavigateToRedeem,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 32.dp)
-                .height(56.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.secondary
-            )
-        ) {
-            Text(
-                text = "Ver Recompensas",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
+        )
         
         Spacer(modifier = Modifier.height(16.dp))
         
