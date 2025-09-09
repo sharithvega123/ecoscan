@@ -45,6 +45,7 @@ data class ApiResponse(
 @Composable
 fun PointsScreen(
     onNavigateToRedeem: () -> Unit = {},
+    onNavigateToSponsors: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -449,6 +450,17 @@ fun PointsScreen(
         GradientButton(
             text = "Ver Recompensas",
             onClick = onNavigateToRedeem,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 32.dp)
+        )
+        
+        Spacer(modifier = Modifier.height(16.dp))
+        
+        // Botón de patrocinadores
+        GradientButton(
+            text = "Ver Patrocinadores",
+            onClick = onNavigateToSponsors,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 32.dp)

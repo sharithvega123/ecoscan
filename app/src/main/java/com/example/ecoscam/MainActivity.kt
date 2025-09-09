@@ -22,6 +22,7 @@ import com.example.ecoscam.data.SessionState
 import com.example.ecoscam.ui.AuthScreen
 import com.example.ecoscam.PointsScreen
 import com.example.ecoscam.RedeemScreen
+import com.example.ecoscam.SponsorsScreen
 import com.example.ecoscam.data.SessionManager
 
 class MainActivity : ComponentActivity() {
@@ -71,6 +72,9 @@ fun EcoScamApp() {
                     PointsScreen(
                         onNavigateToRedeem = {
                             navController.navigate("redeem")
+                        },
+                        onNavigateToSponsors = {
+                            navController.navigate("sponsors")
                         }
                     )
                 }
@@ -85,6 +89,22 @@ fun EcoScamApp() {
                     }
                 ) {
                     RedeemScreen(
+                        onNavigateBack = {
+                            navController.popBackStack()
+                        }
+                    )
+                }
+            }
+
+            composable("sponsors") {
+                ProtectedRoute(
+                    onUnauthenticated = {
+                        navController.navigate("auth") {
+                            popUpTo("sponsors") { inclusive = true }
+                        }
+                    }
+                ) {
+                    SponsorsScreen(
                         onNavigateBack = {
                             navController.popBackStack()
                         }

@@ -1,6 +1,7 @@
 package com.example.ecoscam.viewmodel
 
 import android.content.Context
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -31,6 +32,10 @@ sealed class RedeemState {
 }
 
 class InventoryViewModel : ViewModel() {
+    companion object {
+        private const val TAG = "InventoryViewModel"
+    }
+    
     private val _inventoryState = MutableStateFlow<InventoryState>(InventoryState.Loading)
     val inventoryState: StateFlow<InventoryState> = _inventoryState.asStateFlow()
 
@@ -49,8 +54,20 @@ class InventoryViewModel : ViewModel() {
     }
 
     private val canjeApiService: CanjeApiService by lazy {
+        val okHttpClient = okhttp3.OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                val original = chain.request()
+                val requestBuilder = original.newBuilder()
+                    .header("Accept", "application/json")
+                    .header("Content-Type", "application/x-www-form-urlencoded")
+                
+                chain.proceed(requestBuilder.build())
+            }
+            .build()
+            
         Retrofit.Builder()
             .baseUrl(ApiConfig.BASE_URL)
+            .client(okHttpClient)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(CanjeApiService::class.java)
@@ -131,6 +148,18 @@ class InventoryViewModel : ViewModel() {
                     return@launch
                 }
 
+                // Debug: Mostrar datos que se van a enviar
+                Log.d(TAG, "=== INICIANDO CANJE DE PRODUCTO ===")
+                Log.d(TAG, "Datos del canje:")
+                Log.d(TAG, "  - Token: Bearer $token")
+                Log.d(TAG, "  - Producto ID: ${'$'}{reward.id}")
+                Log.d(TAG, "  - Usuario ID: ${'$'}userId")
+                Log.d(TAG, "  - Puntos Aprovechables: ${'$'}{reward.pointsAprovechables}")
+                Log.d(TAG, "  - Puntos No Aprovechables: ${'$'}{reward.pointsNoAprovechables}")
+                Log.d(TAG, "  - Puntos Papel: ${'$'}{reward.pointsPapel}")
+                Log.d(TAG, "  - Estado: pendiente")
+                Log.d(TAG, "  - URL completa: ${'$'}{ApiConfig.BASE_URL}${'$'}{ApiConfig.CANJEAR_ENDPOINT}")
+
                 val response = canjeApiService.canjearProducto(
                     token = "Bearer $token",
                     productoId = reward.id,
@@ -141,20 +170,35 @@ class InventoryViewModel : ViewModel() {
                     estado = "pendiente"
                 )
 
+                Log.d(TAG, "Realizando llamada a la API...")
+                
                 if (response.isSuccessful) {
                     val body = response.body()
-                    println("DEBUG: Canje exitoso: ${'$'}body")
+                    Log.d(TAG, "✅ CANJE EXITOSO: ${'$'}body")
                     _redeemState.value = RedeemState.Success("Canjeo exitoso")
                     // Recargar inventario después del canje exitoso
                     loadInventory(context)
                 } else {
                     val errorText = response.errorBody()?.string()
-                    println("DEBUG: Error al canjear: ${'$'}{response.code()} - ${'$'}{response.message()} - ${'$'}errorText")
-                    _redeemState.value = RedeemState.Error("Error al canjear producto")
+                    Log.e(TAG, "❌ ERROR AL CANJEAR:")
+                    Log.e(TAG, "  - Código: ${'$'}{response.code()}")
+                    Log.e(TAG, "  - Mensaje: ${'$'}{response.message()}")
+                    Log.e(TAG, "  - Error Body: ${'$'}errorText")
+                    Log.e(TAG, "  - Headers: ${'$'}{response.headers()}")
+                    Log.e(TAG, "  - Request URL: ${'$'}{ApiConfig.BASE_URL}${'$'}{ApiConfig.CANJEAR_ENDPOINT}")
+                    
+                    val errorMessage = when {
+                        response.code() == 500 -> "Error interno del servidor (500). Verifica que el endpoint /api/canjear esté funcionando correctamente."
+                        response.code() == 404 -> "Endpoint no encontrado (404). Verifica la URL del endpoint."
+                        response.code() == 401 -> "No autorizado (401). Verifica que el token de autenticación sea válido."
+                        response.code() == 422 -> "Datos inválidos (422). ${'$'}errorText"
+                        response.code() == 400 -> "Solicitud incorrecta (400). ${'$'}errorText"
+                        else -> "Error del servidor (${'$'}{response.code()}): ${'$'}errorText"
+                    }
+                    _redeemState.value = RedeemState.Error(errorMessage)
                 }
             } catch (e: Exception) {
-                println("DEBUG: Excepción en canjearProducto: ${'$'}{e.message}")
-                e.printStackTrace()
+                Log.e(TAG, "💥 EXCEPCIÓN en canjearProducto: ${'$'}{e.message}", e)
                 _redeemState.value = RedeemState.Error("Error de conexión: ${'$'}{e.message}")
             }
         }
@@ -166,6 +210,45 @@ class InventoryViewModel : ViewModel() {
 
     fun refreshInventory(context: Context) {
         loadInventory(context)
+    }
+    
+    // Función de prueba para verificar el endpoint
+    fun testCanjearEndpoint(context: Context) {
+        viewModelScope.launch {
+            try {
+                val sessionManager = SessionManager(context)
+                val token = sessionManager.getAuthToken()
+                val userIdStr = sessionManager.getUserData()?.id
+                val userId = userIdStr?.toIntOrNull()
+
+                if (token.isNullOrBlank() || userId == null) {
+                    Log.w(TAG, "No hay token o id de usuario para la prueba")
+                    return@launch
+                }
+
+                Log.d(TAG, "🧪 PROBANDO ENDPOINT /api/canjear")
+                Log.d(TAG, "URL: ${'$'}{ApiConfig.BASE_URL}${'$'}{ApiConfig.CANJEAR_ENDPOINT}")
+                
+                // Hacer una llamada de prueba con datos mínimos
+                val response = canjeApiService.canjearProducto(
+                    token = "Bearer $token",
+                    productoId = 1, // ID de prueba
+                    canjeadoPor = userId,
+                    puntosAprovechables = 0,
+                    puntosNoAprovechables = 0,
+                    puntosPapel = 0,
+                    estado = "pendiente"
+                )
+
+                Log.d(TAG, "Respuesta de prueba: ${'$'}{response.code()} - ${'$'}{response.message()}")
+                if (!response.isSuccessful) {
+                    val errorText = response.errorBody()?.string()
+                    Log.e(TAG, "Error en prueba: ${'$'}errorText")
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Excepción en prueba: ${'$'}{e.message}", e)
+            }
+        }
     }
 }
 

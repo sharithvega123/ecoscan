@@ -1,6 +1,7 @@
 package com.example.ecoscam.viewmodel
 
 import android.content.Context
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ecoscam.data.PuntosData
@@ -29,6 +30,10 @@ sealed class RedeemUiState {
 }
 
 class PointsViewModel(context: Context) : ViewModel() {
+    companion object {
+        private const val TAG = "PointsViewModel"
+    }
+    
     private val pointsRepository = PointsRepository(context)
     private val sessionManager = SessionManager(context)
     
@@ -117,40 +122,77 @@ class PointsViewModel(context: Context) : ViewModel() {
 
     fun redeemCode(code: String) {
         viewModelScope.launch {
+            Log.d(TAG, "=== INICIANDO CANJEO DE CÓDIGO ===")
+            Log.d(TAG, "Código a canjear: '$code'")
+            
             val token = sessionManager.getAccessToken()
             val user = sessionManager.getUserData()
+            
+            Log.d(TAG, "Datos de sesión:")
+            Log.d(TAG, "  - Token: ${if (token.isNullOrBlank()) "VACÍO" else "Bearer $token"}")
+            Log.d(TAG, "  - Usuario: ${user?.name ?: "NULL"}")
+            Log.d(TAG, "  - ID Usuario: ${user?.id ?: "NULL"}")
+            
             if (token.isNullOrBlank() || user == null) {
+                Log.e(TAG, "❌ Sesión no válida - Token o usuario faltante")
                 _redeemState.value = RedeemUiState.Error("Sesión no válida")
                 return@launch
             }
+            
             val userId = user.id.toIntOrNull()
             if (userId == null) {
+                Log.e(TAG, "❌ ID de usuario inválido: ${user.id}")
                 _redeemState.value = RedeemUiState.Error("ID de usuario inválido")
                 return@launch
             }
+            
+            Log.d(TAG, "URL del endpoint: ${ApiConfig.BASE_URL}api/capturas/canjear")
+            Log.d(TAG, "Datos a enviar:")
+            Log.d(TAG, "  - codigo: '${code.trim()}'")
+            Log.d(TAG, "  - idusuario: $userId")
+            
             _redeemState.value = RedeemUiState.Loading
+            
             try {
+                Log.d(TAG, "Realizando llamada a la API...")
                 val resp = redeemApiService.redeemCode(
                     token = "Bearer $token",
                     codigo = code.trim(),
                     idUsuario = userId
                 )
+                
+                Log.d(TAG, "Respuesta recibida:")
+                Log.d(TAG, "  - Código: ${resp.code()}")
+                Log.d(TAG, "  - Mensaje: ${resp.message()}")
+                Log.d(TAG, "  - Exitoso: ${resp.isSuccessful}")
+                
                 if (resp.isSuccessful) {
                     val body = resp.body()
+                    Log.d(TAG, "✅ RESPUESTA EXITOSA: $body")
+                    
                     when {
                         body?.message != null -> {
+                            Log.d(TAG, "Mensaje de éxito: ${body.message}")
                             _redeemState.value = RedeemUiState.Success(body.message)
                             loadPoints()
                         }
                         body?.error != null -> {
+                            Log.e(TAG, "Error en respuesta: ${body.error}")
                             _redeemState.value = RedeemUiState.Error(body.error)
                         }
                         else -> {
+                            Log.w(TAG, "Respuesta inesperada: $body")
                             _redeemState.value = RedeemUiState.Error("Respuesta inesperada")
                         }
                     }
                 } else {
                     val errorText = resp.errorBody()?.string()
+                    Log.e(TAG, "❌ ERROR EN LA RESPUESTA:")
+                    Log.e(TAG, "  - Código HTTP: ${resp.code()}")
+                    Log.e(TAG, "  - Mensaje: ${resp.message()}")
+                    Log.e(TAG, "  - Error Body: $errorText")
+                    Log.e(TAG, "  - Headers: ${resp.headers()}")
+                    
                     val parsed = try { org.json.JSONObject(errorText ?: "") } catch (_: Exception) { null }
                     val msg = when {
                         parsed?.has("error") == true -> parsed.optString("error")
@@ -158,9 +200,11 @@ class PointsViewModel(context: Context) : ViewModel() {
                         !errorText.isNullOrBlank() -> errorText
                         else -> "${resp.code()} ${resp.message()}"
                     }
+                    Log.e(TAG, "Mensaje de error final: $msg")
                     _redeemState.value = RedeemUiState.Error(msg)
                 }
             } catch (e: Exception) {
+                Log.e(TAG, "💥 EXCEPCIÓN en redeemCode: ${e.message}", e)
                 _redeemState.value = RedeemUiState.Error("Error de red: ${e.message}")
             }
         }
