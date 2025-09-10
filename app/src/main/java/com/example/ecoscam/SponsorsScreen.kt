@@ -98,7 +98,7 @@ fun SponsorsScreen(
                         text = "Patrocinadores",
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFFF9800),
+                        color = Color(0xFF4CAF50),
                         textAlign = TextAlign.Center
                     )
                     
@@ -106,7 +106,7 @@ fun SponsorsScreen(
                         Icon(
                             imageVector = Icons.Default.ArrowBack,
                             contentDescription = "Volver",
-                            tint = Color(0xFFFF9800)
+                            tint = Color(0xFF4CAF50)
                         )
                     }
                 }
@@ -119,7 +119,7 @@ fun SponsorsScreen(
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = Color(0xFFFFF3E0)
+                        containerColor = Color(0xFFE8F5E9)
                     )
                 ) {
                     Column(
@@ -130,13 +130,13 @@ fun SponsorsScreen(
                             text = "Nuestros Aliados Verdes",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFFE65100)
+                            color = Color(0xFF2E7D32)
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "Empresas comprometidas con el medio ambiente que apoyan nuestra misión de crear un mundo más sostenible.",
                             fontSize = 14.sp,
-                            color = Color(0xFFE65100),
+                            color = Color(0xFF2E7D32),
                             textAlign = TextAlign.Center
                         )
                     }
@@ -154,7 +154,7 @@ fun SponsorsScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             CircularProgressIndicator(
-                                color = Color(0xFFFF9800),
+                                color = Color(0xFF4CAF50),
                                 modifier = Modifier.size(48.dp)
                             )
                         }
@@ -168,7 +168,7 @@ fun SponsorsScreen(
                                 elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                                 shape = RoundedCornerShape(12.dp),
                                 colors = CardDefaults.cardColors(
-                                    containerColor = Color(0xFFFFF3E0)
+                                    containerColor = Color(0xFFE8F5E9)
                                 )
                             ) {
                                 Column(
@@ -179,7 +179,7 @@ fun SponsorsScreen(
                                         text = "No hay patrocinadores disponibles",
                                         fontSize = 16.sp,
                                         fontWeight = FontWeight.Medium,
-                                        color = Color(0xFFE65100),
+                                        color = Color(0xFF2E7D32),
                                         textAlign = TextAlign.Center
                                     )
                                 }
@@ -223,7 +223,7 @@ fun SponsorsScreen(
                                 Button(
                                     onClick = { viewModel.refreshSponsors() },
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = Color(0xFFFF9800)
+                                        containerColor = Color(0xFF4CAF50)
                                     )
                                 ) {
                                     Text("Reintentar", color = Color.White)
@@ -312,7 +312,7 @@ fun SponsorCard(
                     text = sponsor.nombre,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFFE65100),
+                            color = Color(0xFF2E7D32),
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -323,7 +323,7 @@ fun SponsorCard(
                         text = sponsor.siglas,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Medium,
-                        color = Color(0xFFFF9800),
+                        color = Color(0xFF4CAF50),
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
                     )

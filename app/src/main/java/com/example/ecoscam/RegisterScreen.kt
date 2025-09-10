@@ -123,6 +123,15 @@ fun RegisterScreen(
             onValueChange = { email = it },
             placeholder = "Correo electrónico"
         )
+        
+        // Indicación para el correo electrónico
+        Text(
+            text = "💡 Este correo será tu identificación en EcoScan. No necesita ser real, solo único.",
+            fontSize = 12.sp,
+            color = Color(0xFF666666),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
 
         // Sexo (Select)
         DropdownField(
@@ -169,7 +178,7 @@ fun RegisterScreen(
             TextButton(onClick = onNavigateToLogin) {
                 Text(
                     text = "¿Ya tienes cuenta? Inicia sesión",
-                    color = Color(0xFFFF9800)
+                    color = Color(0xFF4CAF50)
                 )
             }
         }
@@ -225,7 +234,7 @@ fun AnimatedGradientPasswordField(
     var isFocused by remember { mutableStateOf(false) }
 
     val borderColor by animateColorAsState(
-        targetValue = if (isFocused) Color(0xFFFF9800) else Color.Gray,
+        targetValue = if (isFocused) Color(0xFF4CAF50) else Color.Gray,
         label = "borderAnimPwd"
     )
 
@@ -251,7 +260,7 @@ fun AnimatedGradientPasswordField(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = imeAction),
         trailingIcon = {
             TextButton(onClick = onToggleVisibility) {
-                Text(text = if (isVisible) "Ocultar" else "Mostrar", color = Color(0xFFFF9800))
+                Text(text = if (isVisible) "Ocultar" else "Mostrar", color = Color(0xFF4CAF50))
             }
         }
     )
@@ -269,7 +278,7 @@ fun DropdownField(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val borderColor by animateColorAsState(
-        targetValue = if (isFocused) Color(0xFFFF9800) else Color.Gray,
+        targetValue = if (isFocused) Color(0xFF4CAF50) else Color.Gray,
         label = "borderAnimDropdown"
     )
 

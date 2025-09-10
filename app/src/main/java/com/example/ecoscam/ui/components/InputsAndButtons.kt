@@ -37,7 +37,7 @@ fun AnimatedGradientTextField(
 ) {
 	var isFocused by remember { mutableStateOf(false) }
 	val borderColor by animateColorAsState(
-		targetValue = if (isFocused) Color(0xFFFF9800) else Color.Gray,
+		targetValue = if (isFocused) Color(0xFF4CAF50) else Color.Gray,
 		label = "borderAnim"
 	)
 
@@ -69,7 +69,7 @@ fun GradientButton(
 	onClick: () -> Unit,
 	modifier: Modifier = Modifier
 ) {
-	val gradient = Brush.horizontalGradient(listOf(Color(0xFFFF9800), Color(0xFFE65100)))
+	val gradient = Brush.horizontalGradient(listOf(Color(0xFF4CAF50), Color(0xFF2E7D32)))
 	Button(
 		onClick = onClick,
 		modifier = modifier
@@ -95,7 +95,7 @@ fun SmallGradientButton(
 	onClick: () -> Unit,
 	modifier: Modifier = Modifier
 ) {
-	val gradient = Brush.horizontalGradient(listOf(Color(0xFFFF9800), Color(0xFFE65100)))
+	val gradient = Brush.horizontalGradient(listOf(Color(0xFF4CAF50), Color(0xFF2E7D32)))
 	Button(
 		onClick = onClick,
 		modifier = modifier

@@ -55,7 +55,7 @@ fun CustomAlertDialog(
                             color = when (type) {
                                 AlertType.SUCCESS -> Color(0xFF4CAF50)
                                 AlertType.ERROR -> Color(0xFFF44336)
-                                AlertType.WARNING -> Color(0xFFFF9800)
+                                AlertType.WARNING -> Color(0xFF4CAF50)
                                 AlertType.INFO -> MaterialTheme.colorScheme.primary
                             },
                             shape = RoundedCornerShape(30.dp)

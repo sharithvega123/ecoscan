@@ -96,15 +96,19 @@ fun LoginScreen(
                 else -> Unit
             }
 
-            // ENLACE REGISTRO
-            TextButton(onClick = { onNavigateToRegister() }) {
-                Text(
-                    text = "¿No tienes cuenta? Regístrate",
-                    color = Color(0xFFFF9800),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            }
+            // BOTÓN REGISTRO
+            GradientButton(
+                text = "Regístrate Gratis",
+                onClick = { onNavigateToRegister() }
+            )
+            
+            // Texto adicional
+            Text(
+                text = "¿Ya tienes cuenta? Usa el botón de arriba para iniciar sesión",
+                color = Color(0xFF666666),
+                fontSize = 12.sp,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
         }
     }
 }

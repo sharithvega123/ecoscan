@@ -108,8 +108,8 @@ fun RedeemScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // --- LOGO ---
@@ -134,7 +134,7 @@ fun RedeemScreen(
                         text = "Canjear Puntos",
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFFF9800),
+                        color = Color(0xFF4CAF50),
                         textAlign = TextAlign.Center
                     )
                     
@@ -146,7 +146,7 @@ fun RedeemScreen(
                             Icon(
                                 imageVector = Icons.Default.ShoppingCart,
                                 contentDescription = "Ver mis canjes",
-                                tint = Color(0xFFFF9800)
+                                tint = Color(0xFF4CAF50)
                             )
                         }
                         
@@ -157,7 +157,7 @@ fun RedeemScreen(
                             Icon(
                                 imageVector = Icons.Default.Info,
                                 contentDescription = "Información de contacto",
-                                tint = Color(0xFFFF9800)
+                                tint = Color(0xFF4CAF50)
                             )
                         }
                         
@@ -166,7 +166,7 @@ fun RedeemScreen(
                             Icon(
                                 imageVector = Icons.Default.ArrowBack,
                                 contentDescription = "Volver",
-                                tint = Color(0xFFFF9800)
+                                tint = Color(0xFF4CAF50)
                             )
                         }
                     }
@@ -181,7 +181,7 @@ fun RedeemScreen(
                     is PointsState.Loading -> {
                         CircularProgressIndicator(
                             modifier = Modifier.size(50.dp),
-                            color = Color(0xFFFF9800)
+                            color = Color(0xFF4CAF50)
                         )
                     }
                     is PointsState.Error -> {
@@ -189,7 +189,7 @@ fun RedeemScreen(
                         Card(
                             colors = CardDefaults.cardColors(
                                 containerColor = if (errorMessage.contains("No hay token de acceso")) 
-                                    Color(0xFFFFF3E0) 
+                                    Color(0xFFE8F5E9) 
                                 else 
                                     Color(0xFFFFEBEE)
                             ),
@@ -220,7 +220,7 @@ fun RedeemScreen(
                                         errorMessage,
                                     fontSize = 14.sp,
                                     color = if (errorMessage.contains("No hay token de acceso")) 
-                                        Color(0xFFE65100) 
+                                        Color(0xFF2E7D32) 
                                     else 
                                         Color(0xFFD32F2F),
                                     textAlign = TextAlign.Center
@@ -236,7 +236,7 @@ fun RedeemScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceEvenly
                         ) {
-                            // Puntos Aprovechables
+                            // Puntos Aprovechables - Verde
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
@@ -259,7 +259,7 @@ fun RedeemScreen(
                                 )
                             }
                             
-                            // Puntos No Aprovechables
+                            // Puntos No Aprovechables - Rojo
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
@@ -267,22 +267,22 @@ fun RedeemScreen(
                                     text = "No Aprovechables",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = Color(0xFFFF9800)
+                                    color = Color(0xFFF44336)
                                 )
                                 Text(
                                     text = "${puntos.noAprovechables}",
                                     fontSize = 24.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFFFF9800)
+                                    color = Color(0xFFF44336)
                                 )
                                 Text(
                                     text = "pts",
                                     fontSize = 10.sp,
-                                    color = Color(0xFFFF9800)
+                                    color = Color(0xFFF44336)
                                 )
                             }
                             
-                            // Puntos Papel
+                            // Puntos Papel - Azul
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
@@ -316,7 +316,7 @@ fun RedeemScreen(
                     item {
                         CircularProgressIndicator(
                             modifier = Modifier.size(50.dp),
-                            color = Color(0xFFFF9800)
+                            color = Color(0xFF4CAF50)
                         )
                     }
                 }
@@ -417,141 +417,125 @@ fun RewardCard(
                 contentDescription = reward.name,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(180.dp),
-                contentScale = ContentScale.Crop
+                    .height(100.dp),
+                contentScale = ContentScale.Fit
             )
 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp)
+                    .padding(12.dp)
             ) {
                 Text(
                     text = reward.name,
-                    fontSize = 18.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFFE65100)
+                    color = Color(0xFF2E7D32)
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = reward.description,
-                    fontSize = 13.sp,
-                    color = Color(0xFFFF9800)
+                    fontSize = 12.sp,
+                    color = Color(0xFF4CAF50)
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
-                // Información del patrocinador
+                // Información del patrocinador (más compacta)
                 if (reward.patrocinador != null) {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = Color(0xFFF5F5F5)
-                        )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                        // Logo del patrocinador (más grande)
+                        if (reward.patrocinador.logo.isNotEmpty()) {
+                            AsyncImage(
+                                model = "${ApiConfig.IMAGE_BASE_URL}${reward.patrocinador.logo}",
+                                contentDescription = "Logo de ${reward.patrocinador.nombre}",
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .padding(end = 6.dp),
+                                contentScale = ContentScale.Fit
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Star,
+                                contentDescription = "Patrocinador",
+                                tint = Color(0xFF4CAF50),
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .padding(end = 6.dp)
+                            )
+                        }
+                        
+                        Text(
+                            text = "Patrocinado por:",
+                            fontSize = 9.sp,
+                            color = Color(0xFF666666),
+                            fontWeight = FontWeight.Medium
+                        )
+                        Spacer(modifier = Modifier.width(2.dp))
+                        TextButton(
+                            onClick = { onNavigateToSponsor(reward.patrocinador?.id) },
+                            modifier = Modifier.padding(0.dp),
+                            contentPadding = PaddingValues(0.dp)
                         ) {
-                            // Logo del patrocinador (pequeño)
-                            if (reward.patrocinador.logo.isNotEmpty()) {
-                                AsyncImage(
-                                    model = "${ApiConfig.IMAGE_BASE_URL}${reward.patrocinador.logo}",
-                                    contentDescription = "Logo de ${reward.patrocinador.nombre}",
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .padding(end = 8.dp),
-                                    contentScale = ContentScale.Fit
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Default.Star,
-                                    contentDescription = "Patrocinador",
-                                    tint = Color(0xFFFF9800),
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .padding(end = 8.dp)
-                                )
-                            }
-                            
-                            Column(
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(
-                                    text = "Patrocinado por:",
-                                    fontSize = 10.sp,
-                                    color = Color(0xFF666666),
-                                    fontWeight = FontWeight.Medium
-                                )
-                                TextButton(
-                                    onClick = { onNavigateToSponsor(reward.patrocinador?.id) },
-                                    modifier = Modifier.padding(0.dp),
-                                    contentPadding = PaddingValues(0.dp)
-                                ) {
-                                    Text(
-                                        text = reward.patrocinador?.nombre ?: "IDEATECH",
-                                        fontSize = 14.sp,
-                                        color = Color(0xFFE65100),
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                                if (reward.patrocinador?.siglas?.isNotEmpty() == true && reward.patrocinador.siglas != reward.patrocinador.nombre) {
-                                    TextButton(
-                                        onClick = { onNavigateToSponsor(reward.patrocinador?.id) },
-                                        modifier = Modifier.padding(0.dp),
-                                        contentPadding = PaddingValues(0.dp)
-                                    ) {
-                                        Text(
-                                            text = reward.patrocinador.siglas,
-                                            fontSize = 12.sp,
-                                            color = Color(0xFFFF9800)
-                                        )
-                                    }
-                                }
-                            }
+                            Text(
+                                text = reward.patrocinador?.nombre ?: "IDEATECH",
+                                fontSize = 10.sp,
+                                color = Color(0xFF2E7D32),
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(2.dp))
                 }
 
-                // Píldoras de puntos por categoría
-                Column {
+                // Puntos por categoría en columna vertical con colores distintivos
+                Column(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    // Puntos Aprovechables - Verde
                     if (reward.pointsAprovechables > 0) {
                         Text(
                             text = "Aprovechables: ${reward.pointsAprovechables} pts",
                             fontSize = 12.sp,
-                            color = Color(0xFF4CAF50)
+                            color = Color(0xFF4CAF50),
+                            fontWeight = FontWeight.Bold
                         )
                     }
+                    // Puntos No Aprovechables - Rojo
                     if (reward.pointsNoAprovechables > 0) {
                         Text(
                             text = "No Aprovechables: ${reward.pointsNoAprovechables} pts",
                             fontSize = 12.sp,
-                            color = Color(0xFFFF9800)
+                            color = Color(0xFFF44336),
+                            fontWeight = FontWeight.Bold
                         )
                     }
+                    // Puntos Papel - Azul
                     if (reward.pointsPapel > 0) {
                         Text(
                             text = "Papel: ${reward.pointsPapel} pts",
                             fontSize = 12.sp,
-                            color = Color(0xFF2196F3)
+                            color = Color(0xFF2196F3),
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "Total: $totalPoints pts | Stock: ${reward.stock}",
+                    text = "Stock: ${reward.stock}",
                     fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Color(0xFFFF9800)
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF4CAF50)
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 // Acción de canje
                 if (canRedeem && !isRedeeming) {
@@ -576,14 +560,14 @@ fun RewardCard(
                         ) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(16.dp),
-                                color = Color(0xFFFF9800),
+                                color = Color(0xFF4CAF50),
                                 strokeWidth = 2.dp
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "Procesando canjeo...",
                                 fontSize = 12.sp,
-                                color = Color(0xFFFF9800),
+                                color = Color(0xFF4CAF50),
                                 fontWeight = FontWeight.Medium
                             )
                         }
@@ -722,7 +706,7 @@ fun RedeemSuccessDialog(
                         text = "📞 Para reclamar tu producto:",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFFF9800),
+                        color = Color(0xFF4CAF50),
                         textAlign = TextAlign.Center
                     )
 
@@ -756,7 +740,7 @@ fun RedeemSuccessDialog(
                                 Icon(
                                     imageVector = Icons.Default.Person,
                                     contentDescription = "Docente",
-                                    tint = Color(0xFFFF9800),
+                                    tint = Color(0xFF4CAF50),
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -770,7 +754,7 @@ fun RedeemSuccessDialog(
                                     Text(
                                         text = "Docente Tecnología e Informática",
                                         fontSize = 12.sp,
-                                        color = Color(0xFFFF9800)
+                                        color = Color(0xFF4CAF50)
                                     )
                                     Text(
                                         text = "Jornada Tarde",
@@ -790,7 +774,7 @@ fun RedeemSuccessDialog(
                                 Icon(
                                     imageVector = Icons.Default.Person,
                                     contentDescription = "Docente",
-                                    tint = Color(0xFFFF9800),
+                                    tint = Color(0xFF4CAF50),
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -804,7 +788,7 @@ fun RedeemSuccessDialog(
                                     Text(
                                         text = "Docente Matemáticas",
                                         fontSize = 12.sp,
-                                        color = Color(0xFFFF9800)
+                                        color = Color(0xFF4CAF50)
                                     )
                                     Text(
                                         text = "Jornada Tarde",
@@ -962,7 +946,7 @@ fun ContactInfoDialog(
                         modifier = Modifier
                             .size(80.dp)
                             .background(
-                                color = Color(0xFFFF9800).copy(alpha = 0.1f),
+                                color = Color(0xFF4CAF50).copy(alpha = 0.1f),
                                 shape = RoundedCornerShape(40.dp)
                             ),
                         contentAlignment = Alignment.Center
@@ -982,7 +966,7 @@ fun ContactInfoDialog(
                         text = "📞 Información de Contacto",
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFFF9800),
+                        color = Color(0xFF4CAF50),
                         textAlign = TextAlign.Center
                     )
 
@@ -1043,7 +1027,7 @@ fun ContactInfoDialog(
                                     Icon(
                                         imageVector = Icons.Default.Person,
                                         contentDescription = "Docente",
-                                        tint = Color(0xFFFF9800),
+                                        tint = Color(0xFF4CAF50),
                                         modifier = Modifier.size(24.dp)
                                     )
                                     Spacer(modifier = Modifier.width(12.dp))
@@ -1057,7 +1041,7 @@ fun ContactInfoDialog(
                                         Text(
                                             text = "Docente Tecnología e Informática",
                                             fontSize = 14.sp,
-                                            color = Color(0xFFFF9800)
+                                            color = Color(0xFF4CAF50)
                                         )
                                         Text(
                                             text = "Jornada Tarde",
@@ -1085,7 +1069,7 @@ fun ContactInfoDialog(
                                     Icon(
                                         imageVector = Icons.Default.Person,
                                         contentDescription = "Docente",
-                                        tint = Color(0xFFFF9800),
+                                        tint = Color(0xFF4CAF50),
                                         modifier = Modifier.size(24.dp)
                                     )
                                     Spacer(modifier = Modifier.width(12.dp))
@@ -1099,7 +1083,7 @@ fun ContactInfoDialog(
                                         Text(
                                             text = "Docente Matemáticas",
                                             fontSize = 14.sp,
-                                            color = Color(0xFFFF9800)
+                                            color = Color(0xFF4CAF50)
                                         )
                                         Text(
                                             text = "Jornada Tarde",

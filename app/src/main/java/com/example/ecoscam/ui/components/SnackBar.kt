@@ -63,7 +63,7 @@ fun CustomSnackBar(
                     containerColor = when (type) {
                         SnackBarType.SUCCESS -> Color(0xFF4CAF50)
                         SnackBarType.ERROR -> Color(0xFFF44336)
-                        SnackBarType.WARNING -> Color(0xFFFF9800)
+                        SnackBarType.WARNING -> Color(0xFF4CAF50)
                         SnackBarType.INFO -> MaterialTheme.colorScheme.primary
                     }
                 ),

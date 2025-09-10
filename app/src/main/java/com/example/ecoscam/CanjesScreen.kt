@@ -112,7 +112,7 @@ fun CanjesScreen(
                         text = "Mis Canjes",
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFFF9800),
+                        color = Color(0xFF4CAF50),
                         textAlign = TextAlign.Center
                     )
                     
@@ -124,7 +124,7 @@ fun CanjesScreen(
                             Icon(
                                 imageVector = Icons.Default.Info,
                                 contentDescription = "Información de contacto",
-                                tint = Color(0xFFFF9800)
+                                tint = Color(0xFF4CAF50)
                             )
                         }
                         
@@ -138,13 +138,13 @@ fun CanjesScreen(
                             if (isLoading) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(20.dp),
-                                    color = Color(0xFFFF9800)
+                                    color = Color(0xFF4CAF50)
                                 )
                             } else {
                                 Icon(
                                     imageVector = Icons.Default.Refresh,
                                     contentDescription = "Actualizar canjes",
-                                    tint = Color(0xFFFF9800)
+                                    tint = Color(0xFF4CAF50)
                                 )
                             }
                         }
@@ -156,7 +156,7 @@ fun CanjesScreen(
                             Icon(
                                 imageVector = Icons.Default.ArrowBack,
                                 contentDescription = "Regresar",
-                                tint = Color(0xFFFF9800)
+                                tint = Color(0xFF4CAF50)
                             )
                         }
                     }
@@ -173,7 +173,7 @@ fun CanjesScreen(
                         .padding(horizontal = 16.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = Color(0xFFFFF3E0)
+                        containerColor = Color(0xFFE8F5E9)
                     ),
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                 ) {
@@ -185,7 +185,7 @@ fun CanjesScreen(
                             text = "¡Hola, $userName! 👋",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFFE65100),
+                            color = Color(0xFF2E7D32),
                             textAlign = TextAlign.Center
                         )
                         
@@ -194,7 +194,7 @@ fun CanjesScreen(
                         Text(
                             text = "Aquí puedes ver el historial de todos tus canjes realizados",
                             fontSize = 14.sp,
-                            color = Color(0xFFFF9800),
+                            color = Color(0xFF4CAF50),
                             textAlign = TextAlign.Center
                         )
                     }
@@ -207,7 +207,7 @@ fun CanjesScreen(
                     item {
                         CircularProgressIndicator(
                             modifier = Modifier.size(50.dp),
-                            color = Color(0xFFFF9800)
+                            color = Color(0xFF4CAF50)
                         )
                     }
                 }
@@ -395,7 +395,7 @@ fun CanjeCard(
                             Icon(
                                 imageVector = Icons.Default.Star,
                                 contentDescription = "Patrocinador",
-                                tint = Color(0xFFFF9800),
+                                tint = Color(0xFF4CAF50),
                                 modifier = Modifier
                                     .size(32.dp)
                                     .padding(end = 8.dp)
@@ -414,14 +414,14 @@ fun CanjeCard(
                             Text(
                                 text = canje.producto.patrocinador.nombre,
                                 fontSize = 14.sp,
-                                color = Color(0xFFE65100),
+                                color = Color(0xFF2E7D32),
                                 fontWeight = FontWeight.Bold
                             )
                             if (canje.producto.patrocinador.siglas.isNotEmpty() && canje.producto.patrocinador.siglas != canje.producto.patrocinador.nombre) {
                                 Text(
                                     text = canje.producto.patrocinador.siglas,
                                     fontSize = 12.sp,
-                                    color = Color(0xFFFF9800)
+                                    color = Color(0xFF4CAF50)
                                 )
                             }
                         }
@@ -450,7 +450,7 @@ fun CanjeCard(
                         Text(
                             text = "No Aprovechables: ${canje.puntosNoAprovechables} pts",
                             fontSize = 12.sp,
-                            color = Color(0xFFFF9800)
+                            color = Color(0xFF4CAF50)
                         )
                     }
                     if (canje.puntosPapel > 0) {

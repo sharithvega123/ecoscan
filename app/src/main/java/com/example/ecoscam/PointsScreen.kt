@@ -121,10 +121,10 @@ fun PointsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Puntos",
+                text = "EcoScan",
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFFFF9800),
+                color = Color(0xFF4CAF50),
                 textAlign = TextAlign.Center
             )
             
@@ -166,7 +166,7 @@ fun PointsScreen(
         
         Spacer(modifier = Modifier.height(16.dp))
         
-        // Saludo personalizado al usuario
+        // Saludo personalizado al usuario con puntajes
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -174,7 +174,7 @@ fun PointsScreen(
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
             shape = RoundedCornerShape(12.dp),
             colors = CardDefaults.cardColors(
-                containerColor = Color(0xFFFFF3E0)
+                containerColor = Color(0xFFE8F5E9)
             )
         ) {
             Column(
@@ -187,15 +187,99 @@ fun PointsScreen(
                     text = "¡Bienvenido!",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Medium,
-                    color = Color(0xFFE65100)
+                    color = Color(0xFF2E7D32)
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = userName,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFFFF9800)
+                    color = Color(0xFF4CAF50)
                 )
+                
+                // Mostrar puntos por categoría debajo del nombre
+                when (pointsState) {
+                    is PointsState.Success -> {
+                        val puntos = (pointsState as PointsState.Success).puntos
+                        
+                        Spacer(modifier = Modifier.height(16.dp))
+                        
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            // Puntos Aprovechables - Verde
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = "Aprovechables",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = Color(0xFF4CAF50)
+                                )
+                                Text(
+                                    text = "${puntos.aprovechables}",
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF4CAF50)
+                                )
+                                Text(
+                                    text = "pts",
+                                    fontSize = 8.sp,
+                                    color = Color(0xFF4CAF50)
+                                )
+                            }
+                            
+                            // Puntos No Aprovechables - Rojo
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = "No Aprovechables",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = Color(0xFFF44336)
+                                )
+                                Text(
+                                    text = "${puntos.noAprovechables}",
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFFF44336)
+                                )
+                                Text(
+                                    text = "pts",
+                                    fontSize = 8.sp,
+                                    color = Color(0xFFF44336)
+                                )
+                            }
+                            
+                            // Puntos Papel - Azul
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = "Papel",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = Color(0xFF2196F3)
+                                )
+                                Text(
+                                    text = "${puntos.papel}",
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF2196F3)
+                                )
+                                Text(
+                                    text = "pts",
+                                    fontSize = 8.sp,
+                                    color = Color(0xFF2196F3)
+                                )
+                            }
+                        }
+                    }
+                    else -> {}
+                }
             }
         }
         
@@ -223,6 +307,17 @@ fun PointsScreen(
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface
+                )
+                
+                Spacer(modifier = Modifier.height(8.dp))
+                
+                // Indicación para el código
+                Text(
+                    text = "💡 Escribe aquí el código generado para obtener puntos por reciclar",
+                    fontSize = 12.sp,
+                    color = Color(0xFF666666),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 16.dp)
                 )
                 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -289,12 +384,12 @@ fun PointsScreen(
         
         Spacer(modifier = Modifier.height(24.dp))
         
-        // Mostrar puntos por categoría
+        // Mostrar estado de carga o error si no hay puntos
         when (pointsState) {
             is PointsState.Loading -> {
                 CircularProgressIndicator(
                     modifier = Modifier.size(50.dp),
-                    color = Color(0xFFFF9800)
+                    color = Color(0xFF4CAF50)
                 )
             }
             is PointsState.Error -> {
@@ -319,7 +414,7 @@ fun PointsScreen(
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Medium,
                             color = if (errorMessage.contains("No hay token de acceso")) 
-                                Color(0xFFE65100) 
+                                Color(0xFF2E7D32) 
                             else 
                                 MaterialTheme.colorScheme.onErrorContainer,
                             textAlign = TextAlign.Center
@@ -332,7 +427,7 @@ fun PointsScreen(
                                 errorMessage,
                             fontSize = 14.sp,
                             color = if (errorMessage.contains("No hay token de acceso")) 
-                                Color(0xFFE65100) 
+                                Color(0xFF2E7D32) 
                             else 
                                 MaterialTheme.colorScheme.onErrorContainer,
                             textAlign = TextAlign.Center
@@ -340,119 +435,7 @@ fun PointsScreen(
                     }
                 }
             }
-            is PointsState.Success -> {
-                val puntos = (pointsState as PointsState.Success).puntos
-                
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    // Puntos Aprovechables
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = "Aprovechables",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = Color(0xFF4CAF50)
-                        )
-                        Text(
-                            text = "${puntos.aprovechables}",
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF4CAF50)
-                        )
-                        Text(
-                            text = "pts",
-                            fontSize = 10.sp,
-                            color = Color(0xFF4CAF50)
-                        )
-                    }
-                    
-                    // Puntos No Aprovechables
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = "No Aprovechables",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = Color(0xFFFF9800)
-                        )
-                        Text(
-                            text = "${puntos.noAprovechables}",
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFFFF9800)
-                        )
-                        Text(
-                            text = "pts",
-                            fontSize = 10.sp,
-                            color = Color(0xFFFF9800)
-                        )
-                    }
-                    
-                    // Puntos Papel
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = "Papel",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = Color(0xFF2196F3)
-                        )
-                        Text(
-                            text = "${puntos.papel}",
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF2196F3)
-                        )
-                        Text(
-                            text = "pts",
-                            fontSize = 10.sp,
-                            color = Color(0xFF2196F3)
-                        )
-                    }
-                }
-                
-                // Total de puntos
-                Spacer(modifier = Modifier.height(16.dp))
-                
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 32.dp),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color(0xFFFFF3E0)
-                    )
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = "Total de Puntos",
-                            fontSize = 16.sp,
-                            color = Color(0xFFE65100)
-                        )
-                        
-                        Spacer(modifier = Modifier.height(4.dp))
-                        
-                        Text(
-                            text = "${pointsViewModel.getTotalPoints()}",
-                            fontSize = 32.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFFFF9800)
-                        )
-                    }
-                }
-            }
+            else -> {}
         }
         
         Spacer(modifier = Modifier.height(32.dp))
@@ -630,7 +613,7 @@ fun EcoFloatingDialog(
                                 text = "Puntos Obtenidos: $points",
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFFFF9800), // Color naranja para puntos
+                                color = Color(0xFF4CAF50), // Color naranja para puntos
                                 textAlign = TextAlign.Center
                             )
                         }
@@ -695,7 +678,7 @@ fun EcoFloatingDialog(
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
                     ) {
                         Text(
-                            text = "¡Entendido!",
+                            text = "¡Seguir reciclando!",
                             color = Color.White, // Texto blanco para contraste con el color del material
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold

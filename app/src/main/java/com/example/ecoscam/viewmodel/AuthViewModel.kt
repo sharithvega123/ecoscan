@@ -107,7 +107,7 @@ class AuthViewModel(context: Context) : ViewModel() {
                     // Cambiar a estado de registro exitoso para mostrar mensaje al usuario
                     _authState.value = AuthResult.RegistrationSuccess(
                         user = result.user,
-                        message = "¡Cuenta creada exitosamente! Has sido logueado automáticamente. ¡Bienvenido a EcoScam!"
+                        message = "¡Cuenta creada exitosamente! Has sido logueado automáticamente. ¡Bienvenido a EcoScan!"
                     )
                     return@launch
                 } else {
