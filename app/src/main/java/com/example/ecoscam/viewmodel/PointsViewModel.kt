@@ -213,4 +213,16 @@ class PointsViewModel(context: Context) : ViewModel() {
     fun resetRedeemState() {
         _redeemState.value = RedeemUiState.Idle
     }
+    data class Event<T>(private val content: T) {
+        private var hasBeenHandled = false
+        fun getContentIfNotHandled(): T? {
+            return if (hasBeenHandled) {
+                null
+            } else {
+                hasBeenHandled = true
+                content
+            }
+        }
+        fun peekContent(): T = content
+    }
 }
