@@ -51,6 +51,7 @@ import com.example.ecoscam.viewmodel.InventoryState
 import com.example.ecoscam.viewmodel.RedeemState
 import com.example.ecoscam.data.SessionManager
 import com.example.ecoscam.data.RewardItem
+import com.example.ecoscam.data.PuntosData
 import com.example.ecoscam.config.ApiConfig
 import coil.compose.AsyncImage
 
@@ -60,6 +61,7 @@ import coil.compose.AsyncImage
 fun RedeemScreen(
     onNavigateBack: () -> Unit = {},
     onNavigateToSponsors: (Int?) -> Unit = {},
+    onNavigateToCanjes: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -92,10 +94,10 @@ fun RedeemScreen(
         }
     }
     
-    // Obtener puntos totales del usuario para las recompensas
-    val userPoints = when (pointsState) {
-        is PointsState.Success -> pointsViewModel.getTotalPoints()
-        else -> 0
+    // Obtener puntos del usuario por categoría para las recompensas
+    val userPointsData = when (val state = pointsState) {
+        is PointsState.Success -> state.puntos
+        else -> null
     }
 
     Box(
@@ -137,6 +139,17 @@ fun RedeemScreen(
                     )
                     
                     Row {
+                        // Botón para ver mis canjes
+                        IconButton(
+                            onClick = onNavigateToCanjes
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ShoppingCart,
+                                contentDescription = "Ver mis canjes",
+                                tint = Color(0xFFFF9800)
+                            )
+                        }
+                        
                         // Botón de información de contacto
                         IconButton(
                             onClick = { showContactInfo = true }
@@ -329,7 +342,7 @@ fun RedeemScreen(
                     items(rewards) { reward ->
                         RewardCard(
                             reward = reward,
-                            userPoints = userPoints,
+                            userPointsData = userPointsData,
                             isRedeeming = redeemState is RedeemState.Loading,
                             onRedeem = { points ->
                                 inventoryViewModel.canjearProducto(context, reward)
@@ -347,7 +360,11 @@ fun RedeemScreen(
     // Ventana flotante de felicitaciones para el canje
     if (redeemState is RedeemState.Success) {
         RedeemSuccessDialog(
-            onDismiss = { inventoryViewModel.resetRedeemState() }
+            onDismiss = { 
+                inventoryViewModel.resetRedeemState()
+                // Refrescar puntos después del canje exitoso
+                pointsViewModel.refreshPoints()
+            }
         )
     }
 
@@ -362,7 +379,7 @@ fun RedeemScreen(
 @Composable
 fun RewardCard(
     reward: RewardItem,
-    userPoints: Int,
+    userPointsData: PuntosData?,
     isRedeeming: Boolean = false,
     onRedeem: (Int) -> Unit,
     onNavigateToSponsor: (Int?) -> Unit = {},
@@ -370,7 +387,14 @@ fun RewardCard(
 ) {
     // Calcular el precio total basado en los puntos de cada categoría
     val totalPoints = reward.pointsAprovechables + reward.pointsNoAprovechables + reward.pointsPapel
-    val canRedeem = userPoints >= totalPoints && reward.stock > 0
+    
+    // Validar que el usuario tenga suficientes puntos de cada categoría específica
+    val canRedeem = userPointsData?.let { points ->
+        points.aprovechables >= reward.pointsAprovechables &&
+        points.noAprovechables >= reward.pointsNoAprovechables &&
+        points.papel >= reward.pointsPapel &&
+        reward.stock > 0
+    } ?: false
 
     Card(
         modifier = modifier.fillMaxWidth(),

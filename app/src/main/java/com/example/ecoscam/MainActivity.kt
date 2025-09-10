@@ -25,6 +25,7 @@ import com.example.ecoscam.ui.AuthScreen
 import com.example.ecoscam.PointsScreen
 import com.example.ecoscam.RedeemScreen
 import com.example.ecoscam.SponsorsScreen
+import com.example.ecoscam.CanjesScreen
 import com.example.ecoscam.data.SessionManager
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -102,6 +103,9 @@ fun EcoScamApp() {
                             } else {
                                 navController.navigate("sponsors")
                             }
+                        },
+                        onNavigateToCanjes = {
+                            navController.navigate("canjes")
                         }
                     )
                 }
@@ -129,6 +133,22 @@ fun EcoScamApp() {
                             navController.popBackStack()
                         },
                         selectedSponsorId = if (selectedSponsorId == -1) null else selectedSponsorId
+                    )
+                }
+            }
+
+            composable("canjes") {
+                ProtectedRoute(
+                    onUnauthenticated = {
+                        navController.navigate("auth") {
+                            popUpTo("canjes") { inclusive = true }
+                        }
+                    }
+                ) {
+                    CanjesScreen(
+                        onNavigateBack = {
+                            navController.popBackStack()
+                        }
                     )
                 }
             }
