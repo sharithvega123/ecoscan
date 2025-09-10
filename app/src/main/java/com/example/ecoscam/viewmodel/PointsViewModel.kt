@@ -25,7 +25,7 @@ sealed class PointsState {
 sealed class RedeemUiState {
     object Idle : RedeemUiState()
     object Loading : RedeemUiState()
-    data class Success(val message: String) : RedeemUiState()
+    data class Success(val message: String, val captura: com.example.ecoscam.data.Captura, val material: com.example.ecoscam.data.Material, val categoria: com.example.ecoscam.data.Categoria, val puntajeAdicional: Int) : RedeemUiState()
     data class Error(val message: String) : RedeemUiState()
 }
 
@@ -170,20 +170,22 @@ class PointsViewModel(context: Context) : ViewModel() {
                     val body = resp.body()
                     Log.d(TAG, "✅ RESPUESTA EXITOSA: $body")
                     
-                    when {
-                        body?.message != null -> {
-                            Log.d(TAG, "Mensaje de éxito: ${body.message}")
-                            _redeemState.value = RedeemUiState.Success(body.message)
-                            loadPoints()
-                        }
-                        body?.error != null -> {
-                            Log.e(TAG, "Error en respuesta: ${body.error}")
-                            _redeemState.value = RedeemUiState.Error(body.error)
-                        }
-                        else -> {
-                            Log.w(TAG, "Respuesta inesperada: $body")
-                            _redeemState.value = RedeemUiState.Error("Respuesta inesperada")
-                        }
+                    if (body != null) {
+                        Log.d(TAG, "Mensaje de éxito: ${body.message}")
+                        Log.d(TAG, "Material: ${body.material.material}")
+                        Log.d(TAG, "Categoría: ${body.categoria.categoria}")
+                        Log.d(TAG, "Puntos adicionales: ${body.puntaje_adicional}")
+                        _redeemState.value = RedeemUiState.Success(
+                            body.message,
+                            body.captura,
+                            body.material,
+                            body.categoria,
+                            body.puntaje_adicional
+                        )
+                        // No llamar loadPoints() aquí para evitar refrescar la ventana flotante
+                    } else {
+                        Log.w(TAG, "Respuesta vacía")
+                        _redeemState.value = RedeemUiState.Error("Respuesta vacía del servidor")
                     }
                 } else {
                     val errorText = resp.errorBody()?.string()

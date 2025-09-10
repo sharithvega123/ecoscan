@@ -62,12 +62,35 @@ data class RedeemRequest(
 )
 
 data class RedeemResponse(
-    val status: Boolean? = null,
-    val message: String? = null,
-    val error: String? = null,
-    val puntos: Int? = null,
-    val tipo: String? = null
+    val message: String,
+    val captura: Captura,
+    val material: Material,
+    val categoria: Categoria,
+    val puntaje_adicional: Int
 )
+
+data class Captura(
+    val id: Int,
+    val codigo: String,
+    @SerializedName("material_id") val materialId: Int,
+    val puntos: Int,
+    @SerializedName("canjeado_por") val canjeadoPor: Int,
+    @SerializedName("created_at") val createdAt: String,
+    @SerializedName("updated_at") val updatedAt: String,
+    val material: Material
+)
+
+data class Material(
+    val id: Int,
+    @SerializedName("categoria_id") val categoriaId: Int,
+    val material: String,
+    val puntos: Int,
+    val descripcion: String?,
+    @SerializedName("created_at") val createdAt: String,
+    @SerializedName("updated_at") val updatedAt: String,
+    val categoria: Categoria
+)
+
 
 data class CanjeResponse(
     val success: Boolean? = null,

@@ -52,43 +52,6 @@ data class ApiResponse(
     val message: String = ""
 )
 
-data class RedeemSuccessResponse(
-    val message: String,
-    val captura: Captura,
-    val material: Material,
-    val categoria: Categoria,
-    val puntaje_adicional: Int
-)
-
-data class Captura(
-    val id: Int,
-    val codigo: String,
-    val material_id: Int,
-    val puntos: Int,
-    val canjeado_por: Int,
-    val created_at: String,
-    val updated_at: String,
-    val material: Material
-)
-
-data class Material(
-    val id: Int,
-    val categoria_id: Int,
-    val material: String,
-    val puntos: Int,
-    val descripcion: String?,
-    val created_at: String,
-    val updated_at: String,
-    val categoria: Categoria
-)
-
-data class Categoria(
-    val id: Int,
-    val categoria: String,
-    val descripcion: String?,
-    val created_at: String?,
-    val updated_at: String?
-)
 
 @Composable
 fun PointsScreen(
@@ -299,16 +262,12 @@ fun PointsScreen(
                             )
                         }
                         // Limpiar input y mostrar diálogo ecológico
-                        LaunchedEffect(rs) {
+                        LaunchedEffect(rs.message) {
                             codeText = ""
                             focusManager.clearFocus()
-                            // refrescar puntos con indicador
-                            pointsViewModel.refreshPoints()
                             // Mostrar diálogo ecológico después de un breve delay
                             kotlinx.coroutines.delay(1000)
                             showEcoDialog = true
-                            kotlinx.coroutines.delay(5000)
-                            pointsViewModel.resetRedeemState()
                         }
                     }
                     is RedeemUiState.Error -> {
@@ -533,32 +492,27 @@ fun PointsScreen(
     // Diálogo ecológico flotante
     if (showEcoDialog) {
         val redeemSuccess = redeemState as? RedeemUiState.Success
-        // CALCULA EL MATERIAL INFO AQUÍ UNA VEZ
-        val specificMaterialInfo = redeemSuccess?.let {
-            when {
-                it.message.contains("aprovechable", ignoreCase = true) ->
-                    getMaterialInfo(Material(1, 1, "plástico", 50, "Material aprovechable", "", "", Categoria(1, "Aprovechables", "", "", "")))
-                it.message.contains("papel", ignoreCase = true) ->
-                    getMaterialInfo(Material(3, 3, "papel", 75, "Material de papel", "", "", Categoria(3, "Papel", "", "", "")))
-                else ->
-                    getMaterialInfo(Material(2, 2, "vidrio", 25, "Material no aprovechable", "", "", Categoria(2, "No aprovechables", "", "", ""))) // O getDefaultMaterialInfo() si es el caso
-            }
-        } ?: getDefaultMaterialInfo() // Asegúrate de tener un fallback si redeemSuccess es null o no coincide
+        redeemSuccess?.let { success ->
+            // Usar los datos reales de la respuesta de la API
+            val materialInfo = getMaterialInfo(success.material)
+            val pointsToShow = success.puntajeAdicional
 
-        val pointsToShow = redeemSuccess?.let {
-            when {
-                it.message.contains("aprovechable", ignoreCase = true) -> 50
-                it.message.contains("papel", ignoreCase = true) -> 75
-                else -> 25
-            }
-        } ?: 0
-
-        EcoFloatingDialog(
-            // PASA EL MATERIAL INFO CALCULADO
-            calculatedMaterialInfo = specificMaterialInfo,
-            points = pointsToShow,
-            onDismiss = { showEcoDialog = false }
-        )
+            EcoFloatingDialog(
+                calculatedMaterialInfo = materialInfo,
+                points = pointsToShow,
+                material = success.material,
+                categoria = success.categoria,
+                onDismiss = { 
+                    showEcoDialog = false
+                    // Resetear el estado del redeem y actualizar puntos solo cuando el usuario cierre el diálogo
+                    pointsViewModel.resetRedeemState()
+                    pointsViewModel.refreshPoints()
+                }
+            )
+        } ?: run {
+            // Si no hay datos de éxito, cerrar el diálogo
+            showEcoDialog = false
+        }
     }
 }
 
@@ -566,186 +520,186 @@ fun PointsScreen(
 fun EcoFloatingDialog(
     calculatedMaterialInfo: MaterialInfo, // Usamos la información del material ya procesada
     points: Int,
+    material: com.example.ecoscam.data.Material,
+    categoria: com.example.ecoscam.data.Categoria,
     onDismiss: () -> Unit
 ) {
-    var showDialog by remember { mutableStateOf(true) }
-
     // Usamos el parámetro 'calculatedMaterialInfo' directamente
     val materialInfo = calculatedMaterialInfo
 
-    if (showDialog) {
-        Dialog(
-            onDismissRequest = {
-                // No hacer nada aquí para forzar el cierre con el botón
-            },
-            properties = DialogProperties(
-                dismissOnBackPress = false,
-                dismissOnClickOutside = false
-            )
+    Dialog(
+        onDismissRequest = {
+            // No hacer nada aquí para forzar el cierre solo con el botón
+        },
+        properties = DialogProperties(
+            dismissOnBackPress = false,
+            dismissOnClickOutside = false
+        )
+    ) {
+        AnimatedVisibility(
+            visible = true,
+            enter = slideInVertically(
+                initialOffsetY = { -it }, // Entra desde arriba
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessLow
+                )
+            ) + fadeIn(animationSpec = tween(600))
         ) {
-            AnimatedVisibility(
-                visible = showDialog,
-                enter = slideInVertically(
-                    initialOffsetY = { -it }, // Entra desde arriba
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessLow
-                    )
-                ) + fadeIn(animationSpec = tween(600)),
-                exit = slideOutVertically(
-                    targetOffsetY = { -it }, // Sale hacia arriba
-                    animationSpec = tween(300)
-                ) + fadeOut(animationSpec = tween(300))
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.9f) // Limitar altura máxima al 90% de la pantalla
+                    .padding(16.dp),
+                shape = RoundedCornerShape(20.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 12.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = Color.White // Fondo blanco para la tarjeta principal
+                )
             ) {
-                Card(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    shape = RoundedCornerShape(20.dp),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 12.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color.White // Fondo blanco para la tarjeta principal
-                    )
+                        .verticalScroll(rememberScrollState()) // Agregar scroll vertical
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Column(
+                    // Icono
+                    Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        // Icono
-                        Box(
-                            modifier = Modifier
-                                .size(80.dp)
-                                .background(
-                                    color = materialInfo.color.copy(alpha = 0.1f), // Color del material con alfa
-                                    shape = RoundedCornerShape(40.dp) // Círculo
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = materialInfo.icon, // Icono del material
-                                contentDescription = "Eco Icon",
-                                modifier = Modifier.size(40.dp),
-                                tint = materialInfo.color // Tinte del icono con el color del material
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        // Título - Usamos el título de materialInfo
-                        Text(
-                            text = materialInfo.title, // Título dinámico desde MaterialInfo
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = materialInfo.color, // Color del título según el material
-                            textAlign = TextAlign.Center
-                        )
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        // Información del material reciclado
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = materialInfo.color.copy(alpha = 0.1f) // Color del material con alfa
-                            )
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(16.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Text(
-                                    // Asumimos que quieres mostrar el nombre del material,
-                                    // necesitarás una forma de obtenerlo desde materialInfo.title
-                                    // o añadir una propiedad a MaterialInfo como 'name'.
-                                    text = "Material: ${extractMaterialNameFromTitle(materialInfo.title)}",
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = materialInfo.color, // Color del texto según el material
-                                    textAlign = TextAlign.Center
-                                )
-
-                                Spacer(modifier = Modifier.height(8.dp))
-
-                                Text(
-                                    // Similar para la categoría, podrías necesitar una propiedad en MaterialInfo
-                                    // o derivarla si es posible. Por ahora, un placeholder.
-                                    text = "Categoría: GENERAL", // Placeholder, ajusta según necesidad
-                                    fontSize = 16.sp,
-                                    color = Color(0xFF666666), // Color gris estándar
-                                    textAlign = TextAlign.Center
-                                )
-
-                                Spacer(modifier = Modifier.height(8.dp))
-
-                                Text(
-                                    text = "Puntos Obtenidos: $points",
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFFFF9800), // Color naranja para puntos
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(20.dp))
-
-                        // Mensaje de cuidado del medio ambiente
-                        Text(
-                            text = "🌍 Cuidar el medio ambiente es responsabilidad de todos. Cada material que reciclas hace la diferencia.",
-                            fontSize = 16.sp,
-                            color = Color(0xFF333333), // Color oscuro para buena legibilidad
-                            textAlign = TextAlign.Center,
-                            lineHeight = 24.sp
-                        )
-
-                        Spacer(modifier = Modifier.height(20.dp))
-
-                        // Dato curioso específico del material - Usamos funFact de materialInfo
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = Color(0xFFF8F9FA) // Un color de fondo muy claro
-                            )
-                        ) {
-                            Text(
-                                text = materialInfo.funFact, // Dato curioso desde MaterialInfo
-                                modifier = Modifier
-                                    .padding(16.dp)
-                                    .fillMaxWidth(),
-                                fontSize = 13.sp,
-                                color = Color(0xFF666666),
-                                textAlign = TextAlign.Center,
-                                lineHeight = 20.sp
-                            )
-                        }
-
-
-                        Spacer(modifier = Modifier.height(24.dp))
-
-                        // Botón de cerrar
-                        Button(
-                            onClick = {
-                                showDialog = false // Oculta el diálogo internamente
-                                onDismiss()       // Notifica al llamador que el diálogo se ha descartado
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = materialInfo.color // Color del botón según el material
+                            .size(80.dp)
+                            .background(
+                                color = materialInfo.color.copy(alpha = 0.1f), // Color del material con alfa
+                                shape = RoundedCornerShape(40.dp) // Círculo
                             ),
-                            elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = materialInfo.icon, // Icono del material
+                            contentDescription = "Eco Icon",
+                            modifier = Modifier.size(40.dp),
+                            tint = materialInfo.color // Tinte del icono con el color del material
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Título - Usamos el título de materialInfo
+                    Text(
+                        text = materialInfo.title, // Título dinámico desde MaterialInfo
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = materialInfo.color, // Color del título según el material
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Información del material reciclado
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = materialInfo.color.copy(alpha = 0.1f) // Color del material con alfa
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = "¡Entendido!",
-                                color = Color.White, // Texto blanco para contraste con el color del material
+                                text = "Material: ${material.material.uppercase()}",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = materialInfo.color, // Color del texto según el material
+                                textAlign = TextAlign.Center
+                            )
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            Text(
+                                text = "Categoría: ${categoria.categoria.uppercase()}",
                                 fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold
+                                color = Color(0xFF666666), // Color gris estándar
+                                textAlign = TextAlign.Center
+                            )
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            Text(
+                                text = "Puntos Obtenidos: $points",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFFF9800), // Color naranja para puntos
+                                textAlign = TextAlign.Center
                             )
                         }
+                    }
+
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    // Mensaje de cuidado del medio ambiente
+                    Text(
+                        text = "🌍 Cuidar el medio ambiente es responsabilidad de todos. Cada material que reciclas hace la diferencia.",
+                        fontSize = 16.sp,
+                        color = Color(0xFF333333), // Color oscuro para buena legibilidad
+                        textAlign = TextAlign.Center,
+                        lineHeight = 24.sp
+                    )
+
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    // Dato curioso específico del material - Usamos funFact de materialInfo
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = Color(0xFFF8F9FA) // Un color de fondo muy claro
+                        )
+                    ) {
+                        Text(
+                            text = materialInfo.funFact, // Dato curioso desde MaterialInfo
+                            modifier = Modifier
+                                .padding(16.dp)
+                                .fillMaxWidth(),
+                            fontSize = 13.sp,
+                            color = Color(0xFF666666),
+                            textAlign = TextAlign.Center,
+                            lineHeight = 20.sp
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    // Indicador visual de que hay más contenido
+                    Text(
+                        text = "↓ Desliza para ver el botón ↓",
+                        fontSize = 12.sp,
+                        color = Color(0xFF666666),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Botón de cerrar
+                    Button(
+                        onClick = {
+                            onDismiss() // Cierra el diálogo y actualiza los puntos
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = materialInfo.color // Color del botón según el material
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
+                    ) {
+                        Text(
+                            text = "¡Entendido!",
+                            color = Color.White, // Texto blanco para contraste con el color del material
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }
@@ -787,56 +741,170 @@ data class MaterialInfo(
     val funFact: String
 )
 
-// Función para obtener información específica del material
-fun getMaterialInfo(material: Material): MaterialInfo {
-    return when (material.material.lowercase()) {
-        "vidrio" -> MaterialInfo(
-            icon = Icons.Default.Recycling,
-            title = "🪟 ¡Vidrio Reciclado!",
-            message = "El vidrio que reciclas puede reutilizarse infinitamente sin perder calidad. ¡Es 100% reciclable!",
-            color = Color(0xFF2196F3),
-            funFact = "Una botella de vidrio puede tardar hasta 1 millón de años en descomponerse en la naturaleza, pero puede reciclarse en solo 30 días."
-        )
-        "plástico" -> MaterialInfo(
-            icon = Icons.Default.Eco,
-            title = "🔄 ¡Plástico Reciclado!",
-            message = "Cada botella de plástico que reciclas ahorra suficiente petróleo para llenar un cuarto de cucharadita.",
-            color = Color(0xFF4CAF50),
-            funFact = "El plástico reciclado puede convertirse en ropa, muebles, juguetes y hasta en nuevas botellas en solo 2-3 meses."
-        )
-        "papel" -> MaterialInfo(
-            icon = Icons.Default.Nature,
-            title = "📄 ¡Papel Reciclado!",
-            message = "Reciclar una tonelada de papel salva 17 árboles y ahorra 26,500 litros de agua.",
-            color = Color(0xFF8BC34A),
-            funFact = "El papel puede reciclarse hasta 7 veces antes de que las fibras se vuelvan demasiado cortas para ser útiles."
-        )
-        "metal" -> MaterialInfo(
-            icon = Icons.Default.Star,
-            title = "⚡ ¡Metal Reciclado!",
-            message = "Reciclar una lata de aluminio ahorra el 95% de la energía necesaria para hacer una nueva.",
-            color = Color(0xFFFF9800),
-            funFact = "El aluminio puede reciclarse infinitamente sin perder sus propiedades. Una lata reciclada puede estar de vuelta en el estante en solo 60 días."
-        )
-        "cartón" -> MaterialInfo(
-            icon = Icons.Default.Recycling,
-            title = "📦 ¡Cartón Reciclado!",
-            message = "El cartón reciclado se convierte en nuevos empaques, cajas y materiales de construcción.",
-            color = Color(0xFF795548),
-            funFact = "Reciclar una tonelada de cartón ahorra 390 kWh de energía, suficiente para alimentar una casa durante 3 días."
-        )
-        else -> getDefaultMaterialInfo()
+// Función para obtener información específica del material basada en categoría
+fun getMaterialInfo(material: com.example.ecoscam.data.Material): MaterialInfo {
+    val categoriaName = material.categoria.categoria.lowercase().trim()
+    val randomIndex = (material.id.hashCode() % 3).let { if (it < 0) it + 3 else it }
+    
+    // Log para debug
+    println("DEBUG: Categoría detectada: '$categoriaName' para material: '${material.material}'")
+    
+    return when (categoriaName) {
+        "aprovechables" -> {
+            println("DEBUG: Usando mensajes de APROVECHABLES")
+            getAprovechablesInfo(randomIndex, material.material)
+        }
+        "no aprovechables" -> {
+            println("DEBUG: Usando mensajes de NO APROVECHABLES")
+            getNoAprovechablesInfo(randomIndex, material.material)
+        }
+        "papel" -> {
+            println("DEBUG: Usando mensajes de PAPEL")
+            getPapelInfo(randomIndex, material.material)
+        }
+        else -> {
+            println("DEBUG: Categoría no reconocida: '$categoriaName', usando mensaje por defecto")
+            getDefaultMaterialInfo()
+        }
     }
 }
 
-// Función para obtener información por defecto
-fun getDefaultMaterialInfo(): MaterialInfo {
+// Mensajes específicos para materiales aprovechables
+fun getAprovechablesInfo(index: Int, materialName: String): MaterialInfo {
+    val messages = listOf(
+        "♻️ ¡Material Aprovechable Reciclado!",
+        "🔄 ¡Aprovechable Sostenible!",
+        "🌱 ¡Aprovechable Verde!"
+    )
+    val descriptions = listOf(
+        "Los materiales aprovechables como $materialName se pueden reciclar y reutilizar para crear nuevos productos. ¡Son 100% reciclables!",
+        "Cada $materialName aprovechable que reciclas ahorra recursos naturales y reduce la contaminación del medio ambiente.",
+        "El $materialName aprovechable reciclado se convierte en nuevos productos, reduciendo la necesidad de extraer materias primas."
+    )
+    val tips = listOf(
+        "💡 Tip: Lava los materiales aprovechables antes de reciclarlos para evitar contaminación.",
+        "💡 Tip: Separa los materiales aprovechables por tipo para facilitar el proceso de reciclaje.",
+        "💡 Tip: ¡Mantén los materiales aprovechables limpios! Los residuos pueden contaminar todo el lote de reciclaje."
+    )
+    val funFacts = listOf(
+        "Los materiales aprovechables pueden reciclarse múltiples veces sin perder sus propiedades fundamentales.",
+        "Reciclar una tonelada de materiales aprovechables ahorra hasta 70% de energía comparado con producir materiales nuevos.",
+        "El reciclaje de materiales aprovechables crea empleos verdes y fortalece la economía circular sostenible."
+    )
+    
+    return MaterialInfo(
+        icon = Icons.Default.Recycling,
+        title = messages[index],
+        message = descriptions[index],
+        color = Color(0xFF4CAF50),
+        funFact = "${tips[index]}\n\n${funFacts[index]}"
+    )
+}
+
+// Mensajes específicos para materiales no aprovechables
+fun getNoAprovechablesInfo(index: Int, materialName: String): MaterialInfo {
+    val messages = listOf(
+        "🚫 ¡Material No Aprovechable Reciclado!",
+        "♻️ ¡No Aprovechable Sostenible!",
+        "🌿 ¡No Aprovechable Verde!"
+    )
+    val descriptions = listOf(
+        "Los materiales no aprovechables como $materialName requieren un tratamiento especial para su disposición final responsable.",
+        "Cada $materialName no aprovechable que depositas correctamente evita la contaminación del suelo y las aguas subterráneas.",
+        "El $materialName no aprovechable se procesa de manera segura para minimizar su impacto ambiental negativo."
+    )
+    val tips = listOf(
+        "💡 Tip: Separa correctamente los materiales no aprovechables de los aprovechables para evitar contaminación cruzada.",
+        "💡 Tip: ¡No mezcles materiales no aprovechables con orgánicos! Pueden contaminar el proceso de compostaje.",
+        "💡 Tip: Consulta las etiquetas de los productos para identificar correctamente los materiales no aprovechables."
+    )
+    val funFacts = listOf(
+        "Los materiales no aprovechables requieren tratamiento especializado para evitar la contaminación del medio ambiente.",
+        "Una correcta disposición de materiales no aprovechables previene la contaminación de suelos y aguas por hasta 100 años.",
+        "El manejo responsable de materiales no aprovechables protege la salud humana y la biodiversidad del planeta."
+    )
+    
     return MaterialInfo(
         icon = Icons.Default.Eco,
-        title = "🌱 ¡Material Reciclado!",
-        message = "Cada material que reciclas en el colegio ayuda a proteger el medio ambiente y crear un futuro más sostenible.",
+        title = messages[index],
+        message = descriptions[index],
+        color = Color(0xFFFF9800),
+        funFact = "${tips[index]}\n\n${funFacts[index]}"
+    )
+}
+
+// Mensajes específicos para papel
+fun getPapelInfo(index: Int, materialName: String): MaterialInfo {
+    val messages = listOf(
+        "📄 ¡Papel Reciclado!",
+        "🌳 ¡Papel Sostenible!",
+        "📚 ¡Papel Verde!"
+    )
+    val descriptions = listOf(
+        "Reciclar $materialName salva árboles y ahorra miles de litros de agua. ¡Es una de las mejores formas de cuidar el planeta!",
+        "El $materialName reciclado se convierte en nuevos productos de papel, reduciendo la necesidad de talar más árboles.",
+        "Cada $materialName que reciclas ahorra suficiente energía para cargar un teléfono móvil y protege nuestros bosques."
+    )
+    val tips = listOf(
+        "💡 Tip: Separa el papel limpio del papel con restos de comida o grasa para mejor reciclaje.",
+        "💡 Tip: ¡No recicles papel con cinta adhesiva! Puede dañar las máquinas de reciclaje.",
+        "💡 Tip: El papel de periódico es perfecto para envolver objetos frágiles antes de reciclarlo."
+    )
+    val funFacts = listOf(
+        "El papel puede reciclarse hasta 7 veces antes de que las fibras se vuelvan demasiado cortas para ser útiles.",
+        "Reciclar una tonelada de papel ahorra 4,000 kWh de energía, suficiente para una casa durante 4 meses.",
+        "Una tonelada de papel reciclado evita la tala de 17 árboles y ahorra 26,500 litros de agua."
+    )
+    
+    return MaterialInfo(
+        icon = Icons.Default.Nature,
+        title = messages[index],
+        message = descriptions[index],
+        color = Color(0xFF8BC34A),
+        funFact = "${tips[index]}\n\n${funFacts[index]}"
+    )
+}
+
+
+// Función para obtener información por defecto
+fun getDefaultMaterialInfo(): MaterialInfo {
+    val motivationalMessages = listOf(
+        "🌱 ¡Material Reciclado!",
+        "🌍 ¡Planeta Protegido!",
+        "♻️ ¡Futuro Sostenible!",
+        "🌿 ¡Naturaleza Cuidada!",
+        "💚 ¡Eco-Héroe!"
+    )
+    val descriptions = listOf(
+        "Cada material que reciclas en el colegio ayuda a proteger el medio ambiente y crear un futuro más sostenible.",
+        "Tu acción de reciclar hoy contribuye a un mañana más limpio y saludable para las próximas generaciones.",
+        "El reciclaje es un acto de amor hacia nuestro planeta. ¡Cada pequeño gesto cuenta!",
+        "Al reciclar, te conviertes en un guardián del medio ambiente. ¡Sigue así!",
+        "Cada material reciclado es un paso más hacia un mundo sin contaminación. ¡Eres increíble!"
+    )
+    val tips = listOf(
+        "💡 Tip: ¡Sé consistente! El reciclaje funciona mejor cuando se convierte en un hábito diario.",
+        "💡 Tip: ¡Educa a otros! Comparte tus conocimientos sobre reciclaje con familia y amigos.",
+        "💡 Tip: ¡Reduce y reutiliza! Antes de reciclar, piensa si puedes darle otro uso al material.",
+        "💡 Tip: ¡Sé creativo! Muchos materiales pueden convertirse en manualidades antes de reciclarse.",
+        "💡 Tip: ¡Organiza tu espacio! Ten contenedores separados para cada tipo de material."
+    )
+    val funFacts = listOf(
+        "Los estudiantes que participan en programas de reciclaje desarrollan mayor conciencia ambiental y se convierten en agentes de cambio en sus comunidades.",
+        "Una persona que recicla durante toda su vida puede ahorrar suficiente energía para alimentar una casa durante 10 años.",
+        "El reciclaje no solo protege el medio ambiente, también crea empleos verdes y fortalece la economía circular.",
+        "Cada tonelada de material reciclado ahorra espacio en vertederos y reduce la contaminación del aire y agua.",
+        "Los jóvenes que reciclan tienen 3 veces más probabilidades de adoptar otros hábitos sostenibles en su vida adulta."
+    )
+    
+    val randomIndex = (System.currentTimeMillis() % 5).toInt()
+    
+    return MaterialInfo(
+        icon = Icons.Default.Eco,
+        title = motivationalMessages[randomIndex],
+        message = descriptions[randomIndex],
         color = Color(0xFF4CAF50),
-        funFact = "Los estudiantes que participan en programas de reciclaje desarrollan mayor conciencia ambiental y se convierten en agentes de cambio en sus comunidades."
+        funFact = "${tips[randomIndex]}\n\n${funFacts[randomIndex]}"
     )
 }
 
