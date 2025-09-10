@@ -15,6 +15,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import androidx.navigation.NavType
 import com.example.ecoscam.ui.theme.EcoScamTheme
 import com.example.ecoscam.viewmodel.AuthViewModel
 import com.example.ecoscam.viewmodel.AuthViewModelFactory
@@ -24,7 +26,9 @@ import com.example.ecoscam.PointsScreen
 import com.example.ecoscam.RedeemScreen
 import com.example.ecoscam.SponsorsScreen
 import com.example.ecoscam.data.SessionManager
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -91,11 +95,44 @@ fun EcoScamApp() {
                     RedeemScreen(
                         onNavigateBack = {
                             navController.popBackStack()
+                        },
+                        onNavigateToSponsors = { sponsorId ->
+                            if (sponsorId != null) {
+                                navController.navigate("sponsors/$sponsorId")
+                            } else {
+                                navController.navigate("sponsors")
+                            }
                         }
                     )
                 }
             }
 
+            composable(
+                route = "sponsors/{selectedSponsorId}",
+                arguments = listOf(
+                    navArgument("selectedSponsorId") {
+                        type = NavType.IntType
+                        defaultValue = -1
+                    }
+                )
+            ) { backStackEntry ->
+                val selectedSponsorId = backStackEntry.arguments?.getInt("selectedSponsorId")
+                ProtectedRoute(
+                    onUnauthenticated = {
+                        navController.navigate("auth") {
+                            popUpTo("sponsors") { inclusive = true }
+                        }
+                    }
+                ) {
+                    SponsorsScreen(
+                        onNavigateBack = {
+                            navController.popBackStack()
+                        },
+                        selectedSponsorId = if (selectedSponsorId == -1) null else selectedSponsorId
+                    )
+                }
+            }
+            
             composable("sponsors") {
                 ProtectedRoute(
                     onUnauthenticated = {

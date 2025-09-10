@@ -10,6 +10,7 @@ import com.example.ecoscam.api.CanjeApiService
 import com.example.ecoscam.data.InventoryItem
 import com.example.ecoscam.data.RewardItem
 import com.example.ecoscam.data.SessionManager
+import com.example.ecoscam.data.Patrocinador
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -121,6 +122,24 @@ class InventoryViewModel : ViewModel() {
         // Calcular el precio total basado en los puntos de cada categoría
         val totalPoints = item.puntosAprovechables + item.puntosNoAprovechables + item.puntosPapel
         
+        // Si no hay patrocinador, usar IDEATECH como fallback
+        val patrocinador = item.patrocinador ?: Patrocinador(
+            id = 0,
+            nombre = "IDEATECH",
+            siglas = "IDEATECH",
+            direccion = "",
+            contacto = "",
+            ciudad = "",
+            departamento = "",
+            logo = "",
+            email = "",
+            descripcion = "Patrocinador por defecto",
+            web = null,
+            estado = 1,
+            createdAt = "",
+            updatedAt = ""
+        )
+        
         return RewardItem(
             id = item.id,
             name = item.producto,
@@ -130,7 +149,8 @@ class InventoryViewModel : ViewModel() {
             pointsPapel = item.puntosPapel,
             stock = item.stock,
             imageUrl = item.imagen,
-            categoriaId = item.categoriaId
+            categoriaId = item.categoriaId,
+            patrocinador = patrocinador
         )
     }
 

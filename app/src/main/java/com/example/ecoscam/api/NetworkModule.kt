@@ -34,4 +34,5 @@ object NetworkModule {
         .build()
     
     val authApiService: AuthApiService = retrofit.create(AuthApiService::class.java)
+    val sponsorsApiService: SponsorsApiService = retrofit.create(SponsorsApiService::class.java)
 }

@@ -51,6 +51,7 @@ import coil.compose.AsyncImage
 @Composable
 fun RedeemScreen(
     onNavigateBack: () -> Unit = {},
+    onNavigateToSponsors: (Int?) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -306,6 +307,9 @@ fun RedeemScreen(
                             userPoints = userPoints,
                             onRedeem = { points ->
                                 inventoryViewModel.canjearProducto(context, reward)
+                            },
+                            onNavigateToSponsor = { patrocinadorId ->
+                                onNavigateToSponsors(patrocinadorId)
                             }
                         )
                     }
@@ -361,6 +365,7 @@ fun RewardCard(
     reward: RewardItem,
     userPoints: Int,
     onRedeem: (Int) -> Unit,
+    onNavigateToSponsor: (Int?) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     // Calcular el precio total basado en los puntos de cada categoría
@@ -411,6 +416,82 @@ fun RewardCard(
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
+
+                // Información del patrocinador
+                if (reward.patrocinador != null) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(8.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = Color(0xFFF5F5F5)
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            // Logo del patrocinador (pequeño)
+                            if (reward.patrocinador.logo.isNotEmpty()) {
+                                AsyncImage(
+                                    model = "${ApiConfig.IMAGE_BASE_URL}${reward.patrocinador.logo}",
+                                    contentDescription = "Logo de ${reward.patrocinador.nombre}",
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .padding(end = 8.dp),
+                                    contentScale = ContentScale.Fit
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.Star,
+                                    contentDescription = "Patrocinador",
+                                    tint = Color(0xFFFF9800),
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .padding(end = 8.dp)
+                                )
+                            }
+                            
+                            Column(
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    text = "Patrocinado por:",
+                                    fontSize = 10.sp,
+                                    color = Color(0xFF666666),
+                                    fontWeight = FontWeight.Medium
+                                )
+                                TextButton(
+                                    onClick = { onNavigateToSponsor(reward.patrocinador?.id) },
+                                    modifier = Modifier.padding(0.dp),
+                                    contentPadding = PaddingValues(0.dp)
+                                ) {
+                                    Text(
+                                        text = reward.patrocinador?.nombre ?: "IDEATECH",
+                                        fontSize = 14.sp,
+                                        color = Color(0xFFE65100),
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                if (reward.patrocinador?.siglas?.isNotEmpty() == true && reward.patrocinador.siglas != reward.patrocinador.nombre) {
+                                    TextButton(
+                                        onClick = { onNavigateToSponsor(reward.patrocinador?.id) },
+                                        modifier = Modifier.padding(0.dp),
+                                        contentPadding = PaddingValues(0.dp)
+                                    ) {
+                                        Text(
+                                            text = reward.patrocinador.siglas,
+                                            fontSize = 12.sp,
+                                            color = Color(0xFFFF9800)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
 
                 // Píldoras de puntos por categoría
                 Column {

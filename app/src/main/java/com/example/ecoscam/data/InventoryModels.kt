@@ -17,7 +17,18 @@ data class InventoryItem(
     @SerializedName("puntos_no_aprovechables") val puntosNoAprovechables: Int,
     @SerializedName("puntos_papel") val puntosPapel: Int,
     val stock: Int,
-    val imagen: String
+    val imagen: String,
+    @SerializedName("patrocinador_id") val patrocinadorId: Int?,
+    val categoria: Categoria,
+    val patrocinador: Patrocinador?
+)
+
+data class Categoria(
+    val id: Int,
+    val categoria: String,
+    val descripcion: String?,
+    @SerializedName("created_at") val createdAt: String,
+    @SerializedName("updated_at") val updatedAt: String
 )
 
 // Modelo para mostrar en la UI
@@ -30,7 +41,8 @@ data class RewardItem(
     val pointsPapel: Int,
     val stock: Int,
     val imageUrl: String,
-    val categoriaId: Int
+    val categoriaId: Int,
+    val patrocinador: Patrocinador?
 )
 
 

@@ -4,89 +4,63 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Business
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Web
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.example.ecoscam.config.ApiConfig
+import com.example.ecoscam.data.Patrocinador
+import com.example.ecoscam.data.SponsorsState
 import com.example.ecoscam.ui.theme.EcoScamTheme
+import com.example.ecoscam.viewmodel.SponsorsViewModel
 
-data class Sponsor(
-    val id: Int,
-    val name: String,
-    val description: String,
-    val category: String,
-    val logo: String = ""
-)
 
 @Composable
 fun SponsorsScreen(
     onNavigateBack: () -> Unit = {},
-    modifier: Modifier = Modifier
+    selectedSponsorId: Int? = null,
+    modifier: Modifier = Modifier,
+    viewModel: SponsorsViewModel = hiltViewModel()
 ) {
-    // Lista de patrocinadores ficticios
-    val sponsors = remember {
-        listOf(
-            Sponsor(
-                id = 1,
-                name = "EcoTech Solutions",
-                description = "Empresa líder en tecnología sostenible y soluciones ambientales innovadoras.",
-                category = "Tecnología Verde"
-            ),
-            Sponsor(
-                id = 2,
-                name = "Green Energy Corp",
-                description = "Especialistas en energías renovables y eficiencia energética para empresas.",
-                category = "Energía Renovable"
-            ),
-            Sponsor(
-                id = 3,
-                name = "Sustainable Foods",
-                description = "Productos alimenticios orgánicos y prácticas agrícolas sostenibles.",
-                category = "Alimentación Sostenible"
-            ),
-            Sponsor(
-                id = 4,
-                name = "Clean Water Initiative",
-                description = "Proyectos de purificación de agua y conservación de recursos hídricos.",
-                category = "Conservación del Agua"
-            ),
-            Sponsor(
-                id = 5,
-                name = "EcoTransport",
-                description = "Transporte público eléctrico y soluciones de movilidad sostenible.",
-                category = "Transporte Verde"
-            ),
-            Sponsor(
-                id = 6,
-                name = "Green Building Co",
-                description = "Construcción ecológica y arquitectura sostenible para el futuro.",
-                category = "Construcción Sostenible"
-            ),
-            Sponsor(
-                id = 7,
-                name = "WasteZero",
-                description = "Gestión inteligente de residuos y economía circular.",
-                category = "Gestión de Residuos"
-            ),
-            Sponsor(
-                id = 8,
-                name = "Climate Action Fund",
-                description = "Fondo de inversión enfocado en proyectos de acción climática.",
-                category = "Finanzas Verdes"
-            )
-        )
+    val sponsorsState by viewModel.sponsorsState.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
+
+    // Hacer scroll al patrocinador seleccionado cuando se carguen los datos
+    LaunchedEffect(sponsorsState, selectedSponsorId) {
+        if (sponsorsState is SponsorsState.Success && selectedSponsorId != null) {
+            val sponsors = (sponsorsState as SponsorsState.Success).sponsors
+            val sponsorIndex = sponsors.indexOfFirst { it.id == selectedSponsorId }
+            if (sponsorIndex != -1) {
+                // Calcular el índice considerando los elementos adicionales (logo, título, descripción)
+                val scrollIndex = sponsorIndex + 3 // +3 por los elementos fijos antes de la lista
+                listState.animateScrollToItem(scrollIndex)
+            }
+        }
     }
 
     Box(
@@ -95,6 +69,7 @@ fun SponsorsScreen(
             .background(Color.White)
     ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(24.dp),
@@ -168,9 +143,95 @@ fun SponsorsScreen(
                 }
             }
 
-            // Lista de patrocinadores
-            items(sponsors) { sponsor ->
-                SponsorCard(sponsor = sponsor)
+            // Content based on state
+            when (val state = sponsorsState) {
+                is SponsorsState.Loading -> {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(32.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(
+                                color = Color(0xFFFF9800),
+                                modifier = Modifier.size(48.dp)
+                            )
+                        }
+                    }
+                }
+                is SponsorsState.Success -> {
+                    if (state.sponsors.isEmpty()) {
+                        item {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = Color(0xFFFFF3E0)
+                                )
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(24.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(
+                                        text = "No hay patrocinadores disponibles",
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = Color(0xFFE65100),
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        items(state.sponsors) { sponsor ->
+                            SponsorCard(sponsor = sponsor)
+                        }
+                    }
+                }
+                is SponsorsState.Error -> {
+                    item {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = Color(0xFFFFEBEE)
+                            )
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = "Error al cargar patrocinadores",
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFFD32F2F),
+                                    textAlign = TextAlign.Center
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = state.message,
+                                    fontSize = 14.sp,
+                                    color = Color(0xFFD32F2F),
+                                    textAlign = TextAlign.Center
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Button(
+                                    onClick = { viewModel.refreshSponsors() },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Color(0xFFFF9800)
+                                    )
+                                ) {
+                                    Text("Reintentar", color = Color.White)
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -178,9 +239,11 @@ fun SponsorsScreen(
 
 @Composable
 fun SponsorCard(
-    sponsor: Sponsor,
+    sponsor: Patrocinador,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    
     Card(
         modifier = modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
@@ -189,63 +252,234 @@ fun SponsorCard(
             containerColor = Color.White
         )
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier.padding(16.dp)
         ) {
-            // Icono de empresa
+            // Logo destacado - abarca todo el ancho
             Card(
-                modifier = Modifier.size(60.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(120.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = Color(0xFFE8F5E9)
+                    containerColor = Color(0xFFF5F5F5)
                 )
             ) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Business,
-                        contentDescription = "Empresa",
-                        tint = Color(0xFF4CAF50),
-                        modifier = Modifier.size(32.dp)
+                if (sponsor.logo.isNotEmpty()) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(context)
+                            .data("${ApiConfig.IMAGE_BASE_URL}${sponsor.logo}")
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = "Logo de ${sponsor.nombre}",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit
                     )
+                } else {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Business,
+                                contentDescription = "Empresa",
+                                tint = Color(0xFF4CAF50),
+                                modifier = Modifier.size(48.dp)
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = sponsor.nombre,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF4CAF50),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
                 }
             }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
+            
+            Spacer(modifier = Modifier.height(16.dp))
+            
             // Información del patrocinador
             Column(
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = sponsor.name,
-                    fontSize = 16.sp,
+                    text = sponsor.nombre,
+                    fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFFE65100)
+                    color = Color(0xFFE65100),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
                 )
                 
-                Spacer(modifier = Modifier.height(4.dp))
-                
-                Text(
-                    text = sponsor.category,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Color(0xFFFF9800)
-                )
+                if (sponsor.siglas.isNotEmpty() && sponsor.siglas != sponsor.nombre) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = sponsor.siglas,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color(0xFFFF9800),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
                 
                 Spacer(modifier = Modifier.height(8.dp))
                 
+                // Location
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.LocationOn,
+                        contentDescription = "Ubicación",
+                        tint = Color(0xFF666666),
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "${sponsor.ciudad}, ${sponsor.departamento}",
+                        fontSize = 14.sp,
+                        color = Color(0xFF666666),
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+            
+            Spacer(modifier = Modifier.height(12.dp))
+            
+            // Description
+            if (sponsor.descripcion.isNotEmpty()) {
                 Text(
-                    text = sponsor.description,
-                    fontSize = 13.sp,
+                    text = sponsor.descripcion,
+                    fontSize = 15.sp,
                     color = Color(0xFF666666),
-                    lineHeight = 18.sp
+                    lineHeight = 22.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
                 )
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+            
+            // Contact information - organizada en dos columnas
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                // Columna izquierda
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    // Email
+                    if (sponsor.email.isNotEmpty()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Email,
+                                contentDescription = "Email",
+                                tint = Color(0xFF666666),
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = sponsor.email,
+                                fontSize = 11.sp,
+                                color = Color(0xFF666666),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                    
+                    // Phone
+                    if (sponsor.contacto.isNotEmpty()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Phone,
+                                contentDescription = "Teléfono",
+                                tint = Color(0xFF666666),
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = sponsor.contacto,
+                                fontSize = 11.sp,
+                                color = Color(0xFF666666),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+                
+                // Columna derecha
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    // Website
+                    if (!sponsor.web.isNullOrEmpty()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Web,
+                                contentDescription = "Sitio web",
+                                tint = Color(0xFF2196F3),
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = sponsor.web,
+                                fontSize = 11.sp,
+                                color = Color(0xFF2196F3),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                    
+                    // Address
+                    if (sponsor.direccion.isNotEmpty()) {
+                        Row(
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.LocationOn,
+                                contentDescription = "Dirección",
+                                tint = Color(0xFF666666),
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = sponsor.direccion,
+                                fontSize = 11.sp,
+                                color = Color(0xFF666666),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -264,11 +498,21 @@ fun SponsorsScreenPreview() {
 fun SponsorCardPreview() {
     EcoScamTheme {
         SponsorCard(
-            sponsor = Sponsor(
+            sponsor = Patrocinador(
                 id = 1,
-                name = "EcoTech Solutions",
-                description = "Empresa líder en tecnología sostenible y soluciones ambientales innovadoras.",
-                category = "Tecnología Verde"
+                nombre = "IDEATECH",
+                siglas = "IDEATECH",
+                direccion = "calle 3ra n 37",
+                contacto = "3168262761",
+                ciudad = "Aguachica",
+                departamento = "Cesar",
+                logo = "patrocinadores/01K4P51WCETM5F0GQYGDQEKFDP.jpg",
+                email = "ideatech@gmail.com",
+                descripcion = "SEMILLERO DE CIENCIA Y TECNOLOGIA IDEATECH",
+                web = null,
+                estado = 1,
+                createdAt = "2025-09-09T02:28:59.000000Z",
+                updatedAt = "2025-09-09T02:32:06.000000Z"
             )
         )
     }
