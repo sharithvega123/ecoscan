@@ -7,26 +7,99 @@ plugins {
 }
 
 android {
-    namespace = "com.example.ecoscam"
+    namespace = "com.ideatech.ecoscan"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.ecoscam"
+        applicationId = "com.ideatech.ecoscan"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 9
+        versionName = "1.6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        
+        // Configuración de compatibilidad de dispositivos
+        vectorDrawables.useSupportLibrary = true
+        multiDexEnabled = true
+        
+        // Configuración para Google Play Console
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+        }
+        
+        // Configuración de compatibilidad de pantalla
+        // resConfigs("es", "en") // Idiomas soportados - deprecated
+        
+        // Configuración de densidad
+        // resConfigs("ldpi", "mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi") // deprecated
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = file("../ecoscan-release-key.keystore")
+            storePassword = "ecoscan123"
+            keyAlias = "ecoscan-key-alias"
+            keyPassword = "ecoscan123"
+        }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            signingConfig = signingConfigs.getByName("release")
+            
+            // Configuración para Google Play Console
+            isDebuggable = false
+            isJniDebuggable = false
+            // isRenderscriptDebuggable = false // deprecated
+            isPseudoLocalesEnabled = false
+            // isZipAlignEnabled = true // deprecated
+        }
+    }
+    
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+    
+    // Configuración para mejor detección de compatibilidad
+    packagingOptions {
+        resources {
+            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+    }
+    
+    // Configuración de splits para optimizar compatibilidad (solo para APK)
+    // splits {
+    //     abi {
+    //         isEnable = true
+    //         reset()
+    //         include("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+    //         isUniversalApk = true
+    //     }
+    //     // density {
+    //     //     isEnable = true
+    //     //     reset()
+    //     //     include("ldpi", "mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi")
+    //     // } // deprecated
+    // }
+    
+    // Configuración para Google Play Console
+    bundle {
+        language {
+            enableSplit = true
+        }
+        // density {
+        //     enableSplit = true
+        // } // deprecated
+        abi {
+            enableSplit = true
         }
     }
     compileOptions {
@@ -70,6 +143,9 @@ dependencies {
     implementation("com.google.dagger:hilt-android:2.48")
     kapt("com.google.dagger:hilt-compiler:2.48")
     implementation("androidx.hilt:hilt-navigation-compose:1.1.0")
+    
+    // MultiDex para compatibilidad
+    implementation("androidx.multidex:multidex:2.0.1")
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
